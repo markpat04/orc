@@ -1,5 +1,9 @@
 import { HandLandmarker, PoseLandmarker } from "@mediapipe/tasks-vision";
-import { extractBodyWrists, needsBodyFallback } from "./body-wrists";
+import {
+  BodyInferenceCadence,
+  extractBodyWrists,
+  needsBodyFallback,
+} from "./body-wrists";
 import type { BodyPoint, BodyWrists } from "./body-wrists";
 
 let detector: HandLandmarker | undefined;
@@ -7,6 +11,8 @@ let poseDetector: PoseLandmarker | undefined;
 let poseDelegate: "GPU" | "CPU" | "unavailable" = "unavailable";
 let createPoseCpu: (() => Promise<PoseLandmarker>) | undefined;
 let poseFailures = 0;
+const bodyCadence = new BodyInferenceCadence();
+let recentBody: { points: BodyPoint[]; time: number } | undefined;
 
 self.onmessage = async (event: MessageEvent) => {
   const message = event.data;
@@ -18,6 +24,9 @@ self.onmessage = async (event: MessageEvent) => {
       poseDetector = undefined;
       poseDelegate = "unavailable";
       poseFailures = 0;
+      bodyCadence.reset();
+      recentBody = undefined;
+      createPoseCpu = undefined;
       const loaderPath = `${message.base}vision/wasm/vision_wasm_module_internal.js`;
       const runtime = await import(/* @vite-ignore */ loaderPath);
       const files = {
@@ -114,14 +123,15 @@ self.onmessage = async (event: MessageEvent) => {
       const before = performance.now();
       const result = detector.detectForVideo(bitmap, message.time);
       let bodyWrists: BodyWrists = {};
-      let bodyLandmarks: BodyPoint[] | undefined;
       let poseWarning: string | undefined;
+      const missingHand = needsBodyFallback(
+        result.handedness.map((hand) => hand[0]?.categoryName),
+      );
       if (
         poseDetector &&
-        needsBodyFallback(
-          result.handedness.map((hand) => hand[0]?.categoryName),
-        )
+        bodyCadence.shouldRun(message.time, missingHand, poseDelegate)
       ) {
+        const bodyStarted = performance.now();
         try {
           let body;
           try {
@@ -146,11 +156,12 @@ self.onmessage = async (event: MessageEvent) => {
               (point) => Number.isFinite(point.x) && Number.isFinite(point.y),
             )
           ) {
-            bodyLandmarks = points;
+            recentBody = { points, time: message.time };
             bodyWrists = extractBodyWrists(points);
-          }
+          } else recentBody = undefined;
           poseFailures = 0;
         } catch (error) {
+          recentBody = undefined;
           poseFailures++;
           poseWarning =
             error instanceof Error
@@ -165,15 +176,26 @@ self.onmessage = async (event: MessageEvent) => {
             poseDetector = undefined;
             poseDelegate = "unavailable";
           }
+        } finally {
+          bodyCadence.record(message.time, performance.now() - bodyStarted);
         }
       }
+      // Cached skeletons remain actual model observations, with their own source timestamp.
+      // Wrist fallback is only forwarded for the current image, never from this cache.
+      const visibleBody =
+        recentBody &&
+        message.time >= recentBody.time &&
+        message.time - recentBody.time <= 600
+          ? recentBody
+          : undefined;
       self.postMessage({
         type: "result",
         time: message.time,
         landmarks: result.landmarks,
         handedness: result.handedness,
         bodyWrists,
-        bodyLandmarks,
+        bodyLandmarks: visibleBody?.points,
+        bodyLandmarksTime: visibleBody?.time,
         poseDelegate,
         poseWarning,
         inferenceMs: performance.now() - before,

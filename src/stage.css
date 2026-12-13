@@ -2,129 +2,192 @@
   position: relative;
   isolation: isolate;
   width: 100%;
+  height: 100%;
   overflow: hidden;
-  border-radius: 14px;
-  background: #142b27;
+  border-radius: 16px;
+  background: #091e1d;
+  box-shadow: inset 0 0 0 1px #88b59a20;
 }
-.orc-stage-svg {
+.orc-stage-canvas {
   display: block;
   width: 100%;
-  height: auto;
-  overflow: visible;
+  height: 100%;
+  aspect-ratio: 1400/760;
 }
-.orc-stage-kicker {
-  fill: #b7c4b0;
-  font:
-    500 10px "Inter",
-    system-ui,
-    sans-serif;
-  letter-spacing: 3px;
-}
-.orc-stage-status {
-  fill: #adbea9;
-  font:
-    500 9px "Inter",
-    system-ui,
-    sans-serif;
-  letter-spacing: 1.4px;
-}
-.orc-section {
-  cursor: pointer;
-  outline: none;
-  -webkit-tap-highlight-color: transparent;
-}
-.orc-section-halo {
-  transition: opacity 220ms ease;
-}
-.orc-section:hover .orc-section-halo {
-  opacity: 0.16;
-}
-.orc-section-focus {
-  opacity: 0;
-  transition: opacity 160ms ease;
+.orc-stage-heading {
+  position: absolute;
+  top: 22px;
+  left: 26px;
+  right: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
   pointer-events: none;
-}
-.orc-section:focus-visible .orc-section-focus {
-  opacity: 1;
-}
-.orc-section.is-selected .orc-section-focus {
-  opacity: 0.45;
-  stroke-dasharray: none;
-}
-.orc-section:focus-visible.is-selected .orc-section-focus {
-  opacity: 1;
-  stroke-width: 2;
-}
-.orc-players {
-  transition: opacity 220ms ease;
-  pointer-events: none;
-}
-.orc-bow-motion {
-  transition: transform 180ms ease-in-out;
-  transform-box: view-box;
-}
-.orc-section-name {
+  color: #b9cec0;
   font:
-    500 14px Georgia,
-    "Times New Roman",
-    serif;
-  letter-spacing: 0.3px;
-}
-.orc-section-meta {
-  fill: #8ea492;
-  font:
-    500 7px "Inter",
-    system-ui,
-    sans-serif;
-  letter-spacing: 1.6px;
-}
-.orc-section-label {
-  pointer-events: none;
-}
-.orc-stage-you {
-  fill: #a9bba2;
-  font:
-    500 8px "Inter",
-    system-ui,
+    600 10px "DM Sans",
     sans-serif;
   letter-spacing: 2px;
+  z-index: 1;
 }
-.orc-stage-footnote {
-  fill: #799782;
+.orc-stage-live {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #a5c5af;
+  font-size: 9px;
+  letter-spacing: 1.2px;
+}
+.orc-stage-live i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #8baf95;
+  box-shadow: 0 0 0 4px #9edab912;
+}
+.orc-stage[data-playing="true"] .orc-stage-live i {
+  background: #b9f7d0;
+  box-shadow: 0 0 12px #a1e8ba80;
+}
+.orc-stage-sections {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 16px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.orc-stage-section {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 46px;
+  padding: 8px 10px;
+  color: #e4eee1;
+  background: #112b259c;
+  border: 1px solid #bed3b92a;
+  border-radius: 9px;
+  cursor: pointer;
+  transition:
+    background 160ms ease,
+    border-color 160ms ease,
+    transform 160ms ease;
+  backdrop-filter: blur(6px);
   font:
-    500 7px "Inter",
-    system-ui,
+    500 12px "DM Sans",
     sans-serif;
-  letter-spacing: 1.3px;
+}
+.orc-stage-section small {
+  font:
+    500 7px "DM Sans",
+    sans-serif;
+  letter-spacing: 1.4px;
+  color: #9ab6a0;
+}
+.orc-stage-section:hover {
+  transform: translateY(-2px);
+  background: #274b3f;
+  border-color: #b8d9bd70;
+}
+.orc-stage-section:active {
+  transform: translateY(0);
+}
+.orc-stage-section:focus-visible {
+  outline: 2px solid #e8ffc8;
+  outline-offset: 3px;
+}
+.orc-stage-section.is-selected {
+  background: #365648;
+  border-color: #c8ddb67a;
+}
+.orc-stage-section.is-muted {
+  color: #87a392;
+  border-style: dashed;
+}
+.orc-stage-layout {
+  position: absolute;
+  bottom: 80px;
+  left: 26px;
+  color: #91ad99;
+  font:
+    500 8px "DM Sans",
+    sans-serif;
+  letter-spacing: 1.1px;
+  pointer-events: none;
+}
+.orc-stage-error {
+  position: absolute;
+  top: 40%;
+  left: 15%;
+  right: 15%;
+  padding: 20px;
+  text-align: center;
+  background: #102a26;
+  border: 1px solid #5a7a63;
+  border-radius: 12px;
+  color: #dfead9;
+  font-size: 13px;
+}
+@media (min-width: 1200px) {
+  .orc-stage-section {
+    min-height: 50px;
+    font-size: 13px;
+  }
 }
 @media (max-width: 600px) {
   .orc-stage {
     border-radius: 10px;
   }
-  .orc-stage-kicker {
-    font-size: 12px;
+  .orc-stage-heading {
+    top: 12px;
+    left: 14px;
+    right: 14px;
+    font-size: 8px;
+    letter-spacing: 1.2px;
   }
-  .orc-section-name {
-    font-size: 26px;
+  .orc-stage-live {
+    font-size: 7px;
+    gap: 6px;
+    letter-spacing: 0.6px;
   }
-  .orc-section-meta {
-    font-size: 12px;
-    letter-spacing: 0.8px;
+  .orc-stage-sections {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    right: 10px;
+    margin: 0;
+    gap: 5px;
   }
-  .orc-stage-status {
+  .orc-stage-section {
+    padding: 7px 3px;
+    min-height: 48px;
     font-size: 10px;
+    gap: 4px;
   }
-  .orc-stage-footnote {
-    display: none;
+  .orc-stage-section small {
+    font-size: 6px;
+    letter-spacing: 0.6px;
+  }
+  .orc-stage-layout {
+    bottom: 72px;
+    left: 14px;
+    font-size: 6px;
+  }
+  .orc-stage-error {
+    top: 20%;
+    font-size: 11px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .orc-bow-motion {
-    transform: none;
-  }
-  .orc-section-halo,
-  .orc-section-focus,
-  .orc-players {
+  .orc-stage-section {
     transition: none;
+  }
+  .orc-stage-section:hover {
+    transform: none;
   }
 }

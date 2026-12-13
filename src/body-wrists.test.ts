@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   extractBodyWrists,
+  BodyInferenceCadence,
   needsBodyFallback,
   type BodyPoint,
 } from "./body-wrists";
@@ -46,5 +47,46 @@ describe("actual body wrist fallback", () => {
       expect(extractBodyWrists(points).left).toBeUndefined();
       expect(extractBodyWrists(points).right).toBeDefined();
     }
+  });
+});
+
+describe("continuous body inference cadence", () => {
+  it("refreshes the skeleton even when both hands are detected", () => {
+    const cadence = new BodyInferenceCadence();
+    expect(cadence.shouldRun(0, false, "GPU")).toBe(true);
+    cadence.record(0, 20);
+    expect(cadence.shouldRun(33, false, "GPU")).toBe(false);
+    expect(cadence.shouldRun(99, false, "GPU")).toBe(false);
+    expect(cadence.shouldRun(100, false, "GPU")).toBe(true);
+  });
+
+  it("preserves immediate missing-hand fallback without using cached wrist positions", () => {
+    const cadence = new BodyInferenceCadence();
+    cadence.record(100, 20);
+    expect(cadence.shouldRun(133, true, "GPU")).toBe(true);
+    expect(cadence.shouldRun(133, false, "GPU")).toBe(false);
+    expect(cadence.shouldRun(133, true, "unavailable")).toBe(false);
+  });
+
+  it("reduces the body-only refresh rate on CPU and expensive graphs", () => {
+    const cadence = new BodyInferenceCadence();
+    cadence.record(0, 20);
+    expect(cadence.shouldRun(100, false, "CPU")).toBe(false);
+    expect(cadence.shouldRun(180, false, "CPU")).toBe(true);
+    cadence.record(200, 300);
+    expect(cadence.shouldRun(600, false, "GPU")).toBe(false);
+    expect(cadence.shouldRun(650, false, "GPU")).toBe(true);
+    cadence.record(700, 1000);
+    expect(cadence.shouldRun(1200, false, "CPU")).toBe(true);
+  });
+
+  it("rejects duplicate or invalid timestamps and resets between camera sessions", () => {
+    const cadence = new BodyInferenceCadence();
+    cadence.record(500, 50);
+    expect(cadence.shouldRun(500, true, "GPU")).toBe(false);
+    expect(cadence.shouldRun(499, true, "GPU")).toBe(false);
+    expect(cadence.shouldRun(NaN, true, "GPU")).toBe(false);
+    cadence.reset();
+    expect(cadence.shouldRun(1, false, "GPU")).toBe(true);
   });
 });

@@ -27,8 +27,9 @@ test("audible score, mixing, transport, notation, and local review", async ({
   });
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: "Take the podium." }),
+    page.getByRole("heading", { name: "Take the podium.", exact: true }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Show score", exact: true }).click();
   await expect(page.locator(".notation-panel svg").first()).toBeVisible();
   await page
     .getByRole("button", { name: "Play orchestra", exact: true })
@@ -54,6 +55,9 @@ test("audible score, mixing, transport, notation, and local review", async ({
     .toBeGreaterThan(0.001);
   await page.getByLabel("Tempo BPM").fill("120");
   await expect(page.getByLabel("Tempo BPM")).toHaveValue("120");
+  await page
+    .getByRole("button", { name: "Rehearsal tools", exact: true })
+    .click();
   await page.getByRole("button", { name: "Mute Violins", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Mute Violins", exact: true }),
@@ -65,6 +69,7 @@ test("audible score, mixing, transport, notation, and local review", async ({
   await page
     .getByRole("button", { name: "Pause orchestra", exact: true })
     .click();
+  await page.getByRole("button", { name: "Show score", exact: true }).click();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download MusicXML" }).click();
   expect((await download).suggestedFilename()).toBe("first-light.musicxml");
@@ -92,7 +97,7 @@ test("real MediaPipe worker runs on fake camera, and leaving studio releases it"
   await expect(page.locator(".camera-note")).toContainText("Camera ready", {
     timeout: 45000,
   });
-  await expect(page.locator(".camera-overlay")).toContainText("ms inference");
+  await expect(page.locator("video")).toBeHidden();
   await expect
     .poll(() =>
       page.evaluate(
@@ -136,9 +141,10 @@ test("denied camera, modal keyboard access, and small screen recovery", async ({
   await expect(
     page.getByRole("button", { name: "Play orchestra", exact: true }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Close rehearsal tools" }).click();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(
-    page.getByRole("heading", { name: "Take the podium." }),
+    page.getByRole("heading", { name: "Take the podium.", exact: true }),
   ).toBeVisible();
   expect(
     await page.evaluate(
@@ -153,13 +159,16 @@ test("denied camera, modal keyboard access, and small screen recovery", async ({
 
 test("desktop visual and settings", async ({ page }) => {
   await page.goto("/");
+  await page
+    .getByRole("button", { name: "Rehearsal tools", exact: true })
+    .click();
   await page.getByLabel("Interaction mode").selectOption("study");
-  await expect(page.locator(".notation-panel svg").first()).toBeVisible();
   await page.getByRole("button", { name: "Arrange ensemble" }).click();
   await page.getByLabel("Conducting hand").selectOption("left");
   await page.getByLabel("Stage arrangement").selectOption("german");
   await page.getByRole("button", { name: "Back to the podium" }).click();
-  await expect(page.locator(".quick-guide")).toContainText("left hand");
+  await expect(page.getByLabel("Interaction mode")).toHaveValue("study");
+  await page.getByRole("button", { name: "Close rehearsal tools" }).click();
   await page.screenshot({
     path: "output/playwright/desktop.png",
     fullPage: true,

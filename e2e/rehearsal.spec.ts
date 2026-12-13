@@ -4,6 +4,9 @@ test("study mode explains sourced scope and follows 2/3/4 meter selection", asyn
   page,
 }) => {
   await page.goto("./");
+  await page
+    .getByRole("button", { name: "Rehearsal tools", exact: true })
+    .click();
   await page.getByLabel("Interaction mode").selectOption("study");
   await expect(
     page.getByRole("heading", { name: "ฝึกจากหลักการอำนวยเพลง" }),
@@ -21,10 +24,15 @@ test("study mode explains sourced scope and follows 2/3/4 meter selection", asyn
   ).toBeDisabled();
   await page.getByLabel("PRACTICE SCORE").selectOption("duple-study");
   await expect(page.locator(".beat-dots i")).toHaveCount(2);
+  await page.getByRole("button", { name: "Show score", exact: true }).click();
   await page.getByLabel("Practice range").selectOption("second");
   await expect(page.locator(".position-display")).toContainText("05");
   await page
-    .getByRole("button", { name: "Select Violins", exact: true })
+    .getByRole("button", { name: "Rehearsal tools", exact: true })
+    .click();
+  await page
+    .locator(".mixer-panel")
+    .getByRole("button", { name: "Violins", exact: true })
     .click();
   await page.getByLabel("Selected section level").fill("0.4");
   await expect(page.locator(".section-detail")).toContainText("40%");
@@ -49,6 +57,9 @@ test("manual fermata sustains real audio after the normal note end and resumes",
     };
   });
   await page.goto("./");
+  await page
+    .getByRole("button", { name: "Rehearsal tools", exact: true })
+    .click();
   await page
     .getByRole("button", { name: "Play orchestra", exact: true })
     .click();
@@ -134,6 +145,18 @@ test("upstream remix starts from visible moving wrists without manual calibratio
                   [{ categoryName: "Left" }],
                   [{ categoryName: "Right" }],
                 ],
+                bodyLandmarks: Array.from({ length: 33 }, (_, i) => ({
+                  x: i === 15 ? state.left.x : i === 16 ? state.right.x : 0.5,
+                  y:
+                    i === 15
+                      ? state.left.y
+                      : i === 16
+                        ? state.right.y
+                        : 0.3 + i * 0.015,
+                  visibility: 1,
+                  presence: 1,
+                })),
+                bodyLandmarksTime: message.time,
                 inferenceMs: 1,
               },
             }),
@@ -186,6 +209,10 @@ test("upstream remix starts from visible moving wrists without manual calibratio
     f.left.x = 0.9;
     f.right.x = 0.5;
   });
+  await expect(page.locator(".orc-stage")).toHaveAttribute(
+    "data-body-tracked",
+    "true",
+  );
   await expect(page.locator(".gesture-readout .eyebrow")).toContainText("left");
   await expect(
     page.getByRole("button", { name: "Select Cellos, muted", exact: true }),

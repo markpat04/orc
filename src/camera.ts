@@ -1,9 +1,12 @@
 import type { HandFrame, Point } from "./conductor";
+import type { BodyPoint } from "./body-wrists";
 export interface VisionResult {
   frame: HandFrame;
   hands: Point[][];
   inferenceMs: number;
   bodyWrists?: { left?: Point; right?: Point };
+  bodyLandmarks?: BodyPoint[];
+  bodyLandmarksTime?: number;
 }
 
 export class CameraTracker {
@@ -128,6 +131,8 @@ export class CameraTracker {
               hands: data.landmarks,
               inferenceMs: data.inferenceMs,
               bodyWrists: data.bodyWrists,
+              bodyLandmarks: data.bodyLandmarks,
+              bodyLandmarksTime: data.bodyLandmarksTime,
             });
           }
         };

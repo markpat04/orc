@@ -57,6 +57,10 @@ const initialState: TransportState = {
 };
 
 export default function App() {
+  const [panel, setPanel] = useState<"score" | "tools" | null>(null);
+  const [skeleton, setSkeleton] = useState<
+    Pick<VisionResult, "hands" | "bodyLandmarks">
+  >({ hands: [] });
   const [mode, setMode] = useState<"study" | "remix">("remix");
   const [lesson, setLesson] = useState<LessonId>("pattern");
   const [studyObservation, setStudyObservation] = useState<{
@@ -104,18 +108,16 @@ export default function App() {
   const [volume, setVolume] = useState(0.7);
   const [tracking, setTracking] = useState(false);
   const [gesture, setGesture] = useState("Ready when you are");
-  const [inference, setInference] = useState(0);
+
   const [handsSeen, setHandsSeen] = useState({ left: false, right: false });
   const [events, setEvents] = useState<Entry[]>([]);
   const [calibrating, setCalibrating] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
   const audio = useRef<OrchestraAudio | null>(null);
   const player = useRef<Transport | null>(null);
   const remix = useRef(new SemiConductorController());
   const autoCalibration = useRef(new AutoCalibration());
   const training = useRef(new TrainingEngine());
-  const motionTrail = useRef<{ x: number; y: number; time: number }[]>([]);
   const camera = useRef<CameraTracker | null>(null);
   const latest = useRef({
     audioReady,
@@ -178,6 +180,15 @@ export default function App() {
         ),
     ]),
   ) as Record<SectionId, boolean>;
+  function closePanel() {
+    const label = panel === "score" ? "Show score" : "Rehearsal tools";
+    setPanel(null);
+    document
+      .querySelectorAll<HTMLButtonElement>(".stage-actions button")
+      .forEach((button) => {
+        if (button.textContent?.trim() === label) button.focus();
+      });
+  }
   function openDialog(value: "guide" | "settings") {
     dialogOpener.current = document.activeElement as HTMLElement;
     setDialog(value);
@@ -194,7 +205,6 @@ export default function App() {
     } else remix.current.resetMotion();
     setZone(null);
     training.current.reset();
-    motionTrail.current = [];
     setStudyObservation({
       beatIndex: null,
       feedback: "สังเกตการเคลื่อนไหวใหม่ กดเตรียมรับจังหวะเมื่อต้องการเริ่มด้วยมือ",
@@ -322,6 +332,10 @@ export default function App() {
   }, [tab]);
   useEffect(() => {
     function key(event: KeyboardEvent) {
+      if (event.key === "Escape" && panel && !dialog) {
+        closePanel();
+        return;
+      }
       if (
         event.defaultPrevented ||
         (event.target as Element).closest(
@@ -381,7 +395,7 @@ export default function App() {
     resetEngines(true);
     player.current?.pause();
     setCameraMessage("Camera off. Manual controls are available.");
-    canvasRef.current?.getContext("2d")?.clearRect(0, 0, 640, 480);
+    setSkeleton({ hands: [] });
   }
   async function startCamera() {
     if (cameraState !== "off") {
@@ -457,64 +471,6 @@ export default function App() {
         snapshot = remix.current.process(frame);
         setRemixCalibrated(true);
         record("Automatic motion-scale calibration");
-      }
-    }
-    const context = canvasRef.current?.getContext("2d");
-    if (context) {
-      context.clearRect(0, 0, 640, 480);
-      const chains = [
-        [0, 1, 2, 3, 4],
-        [0, 5, 6, 7, 8],
-        [0, 9, 10, 11, 12],
-        [0, 13, 14, 15, 16],
-        [0, 17, 18, 19, 20],
-        [5, 9, 13, 17],
-      ];
-      const wrist = frame[latest.current.handedness]?.[0];
-      if (wrist) {
-        motionTrail.current = [
-          ...motionTrail.current.filter(
-            (point) => frame.time - point.time < 3000,
-          ),
-          { x: wrist.x, y: wrist.y, time: frame.time },
-        ].slice(-120);
-        context.beginPath();
-        context.strokeStyle = "#e9b79b99";
-        context.lineWidth = 2;
-        motionTrail.current.forEach((point, i) => {
-          if (i === 0) context.moveTo(point.x * 640, point.y * 480);
-          else context.lineTo(point.x * 640, point.y * 480);
-        });
-        context.stroke();
-      } else motionTrail.current = [];
-      for (const side of ["left", "right"] as const) {
-        if (!result.frame[side] && result.bodyWrists?.[side]) {
-          const wrist = result.bodyWrists[side]!;
-          context.beginPath();
-          context.arc(wrist.x * 640, wrist.y * 480, 8, 0, Math.PI * 2);
-          context.strokeStyle = "#e9b79b";
-          context.lineWidth = 3;
-          context.stroke();
-        }
-      }
-      for (const hand of result.hands) {
-        context.strokeStyle = "#c9edb4";
-        context.lineWidth = 3;
-        for (const chain of chains) {
-          context.beginPath();
-          chain.forEach((index, i) => {
-            const p = hand[index];
-            if (i === 0) context.moveTo(p.x * 640, p.y * 480);
-            else context.lineTo(p.x * 640, p.y * 480);
-          });
-          context.stroke();
-        }
-        for (const point of hand) {
-          context.beginPath();
-          context.arc(point.x * 640, point.y * 480, 3, 0, Math.PI * 2);
-          context.fillStyle = "#fff5e4";
-          context.fill();
-        }
       }
     }
     if (snapshot.tracking) lastHand.current = performance.now();
@@ -611,6 +567,7 @@ export default function App() {
     }
     if (performance.now() - lastRender.current > 100) {
       lastRender.current = performance.now();
+      setSkeleton({ hands: result.hands, bodyLandmarks: result.bodyLandmarks });
       setTracking(snapshot.tracking);
       setHandsSeen({ left: !!frame.left, right: !!frame.right });
       setGesture(
@@ -624,7 +581,6 @@ export default function App() {
           feedback: observation.feedback,
           armed: observation.armed,
         });
-      setInference(Math.round(result.inferenceMs));
     }
   }
   function calibrate() {
@@ -704,7 +660,7 @@ export default function App() {
   const beatEntries = events.filter((entry) => entry.event === "Beat");
 
   return (
-    <div className="app-shell">
+    <div className="app-shell immersive" data-panel={panel ?? "none"}>
       <a className="skip" href="#studio">
         Skip to rehearsal
       </a>
@@ -755,6 +711,37 @@ export default function App() {
         </button>
       </header>
       <main id="studio">
+        <div
+          className="stage-actions"
+          hidden={tab !== "studio"}
+          aria-label="Stage tools"
+        >
+          <button
+            aria-expanded={panel === "score"}
+            onClick={() => setPanel(panel === "score" ? null : "score")}
+          >
+            <Music2 size={17} /> Show score
+          </button>
+          <button
+            aria-expanded={panel === "tools"}
+            onClick={() => setPanel(panel === "tools" ? null : "tools")}
+          >
+            <SlidersHorizontal size={17} /> Rehearsal tools
+          </button>
+          <button
+            aria-label="Toggle fullscreen"
+            onClick={() => {
+              if (document.fullscreenElement)
+                void document.exitFullscreen().catch(() => {});
+              else
+                void document.documentElement
+                  .requestFullscreen?.()
+                  .catch(() => {});
+            }}
+          >
+            <Maximize2 size={17} />
+          </button>
+        </div>
         <div className="page-heading">
           <div>
             <div className="eyebrow">
@@ -786,87 +773,269 @@ export default function App() {
         )}
         {tab === "studio" ? (
           <>
-            <div className="mode-strip">
-              <label>
-                Interaction mode
-                <select
-                  aria-label="Interaction mode"
-                  value={mode}
-                  onChange={(event) => {
+            <div
+              className="tools-drawer"
+              data-panel="tools"
+              role="region"
+              aria-label="Rehearsal tools panel"
+              hidden={panel !== "tools"}
+            >
+              <button
+                className="drawer-close"
+                aria-label="Close rehearsal tools"
+                onClick={closePanel}
+              >
+                <X size={18} />
+              </button>
+              <button
+                className="small-button"
+                onClick={() => openDialog("settings")}
+              >
+                <SlidersHorizontal size={14} /> Arrange ensemble
+              </button>
+              <button
+                className="small-button mobile-review"
+                onClick={() => {
+                  setTab("review");
+                  setPanel(null);
+                }}
+              >
+                Session review
+              </button>
+              <div className="mode-strip">
+                <label>
+                  Interaction mode
+                  <select
+                    aria-label="Interaction mode"
+                    value={mode}
+                    onChange={(event) => {
+                      player.current?.pause();
+                      resetEngines();
+                      setMode(event.target.value as "study" | "remix");
+                    }}
+                  >
+                    <option value="study">Study · อ้างอิงหลักการจริง</option>
+                    <option value="remix">Semi-Conductor · modern remix</option>
+                  </select>
+                </label>
+                <span>
+                  {mode === "study"
+                    ? "ไม่มีท่ากำมือหยุดหรือยกมือสูงเท่ากับดังอัตโนมัติในโหมดฝึก"
+                    : "Ported from Google Semi-Conductor · movement speed / three zones / hand height · ไม่ใช่เกณฑ์ตัดสินท่าวาทยกร"}
+                </span>
+              </div>
+              {mode === "remix" && (
+                <section
+                  className="remix-intro"
+                  aria-label="Semi-Conductor quick start"
+                >
+                  <div>
+                    <span className="eyebrow">
+                      GOOGLE CREATIVE LAB · PORTED INTERACTION
+                    </span>
+                    <h2>เริ่มจากต้นฉบับ แล้วปรับให้เป็นเว็บรุ่นใหม่</h2>
+                  </div>
+                  <ol>
+                    <li>
+                      <b>1</b>เปิดกล้อง ให้เห็นมือทั้งสองข้าง
+                    </li>
+                    <li>
+                      <b>2</b>แยกมือออกเล็กน้อย รอวัดระยะอัตโนมัติ
+                    </li>
+                    <li>
+                      <b>3</b>ขยับมือเพื่อเล่น หยุดขยับเพื่อพัก
+                    </li>
+                  </ol>
+                  <p>
+                    มือคู่ไปซ้าย: ไวโอลิน · ตรงกลาง: ทั้งวง · ขวา: เครื่องสายต่ำ ·
+                    ความสูงมือปรับระดับเสียง — นี่คือ interaction ต้นฉบับ
+                    ไม่ใช่เกณฑ์สอบวาทยกร
+                  </p>
+                </section>
+              )}
+              {mode === "study" && (
+                <TrainingPanel
+                  lesson={lesson}
+                  onLesson={(value) => {
                     player.current?.pause();
                     resetEngines();
-                    setMode(event.target.value as "study" | "remix");
+                    setLesson(value);
                   }}
-                >
-                  <option value="study">Study · อ้างอิงหลักการจริง</option>
-                  <option value="remix">Semi-Conductor · modern remix</option>
-                </select>
-              </label>
-              <span>
-                {mode === "study"
-                  ? "ไม่มีท่ากำมือหยุดหรือยกมือสูงเท่ากับดังอัตโนมัติในโหมดฝึก"
-                  : "Ported from Google Semi-Conductor · movement speed / three zones / hand height · ไม่ใช่เกณฑ์ตัดสินท่าวาทยกร"}
-              </span>
-            </div>
-            {mode === "remix" && (
-              <section
-                className="remix-intro"
-                aria-label="Semi-Conductor quick start"
-              >
-                <div>
-                  <span className="eyebrow">
-                    GOOGLE CREATIVE LAB · PORTED INTERACTION
-                  </span>
-                  <h2>เริ่มจากต้นฉบับ แล้วปรับให้เป็นเว็บรุ่นใหม่</h2>
+                  meter={piece.beatsPerBar}
+                  handedness={handedness}
+                  beatIndex={studyObservation.beatIndex}
+                  feedback={studyObservation.feedback}
+                  cameraReady={cameraState === "on" && tracking && !calibrating}
+                  armed={studyObservation.armed}
+                  onArm={() => {
+                    player.current?.stop();
+                    training.current.arm();
+                    setStudyObservation((current) => ({
+                      ...current,
+                      armed: true,
+                      feedback:
+                        "พร้อมรับการเตรียมเข้าจังหวะ 1 ตามบทฝึก ไม่ต้องแบมือหรือยกสูงตามตำแหน่งตายตัว",
+                    }));
+                    record("Study armed");
+                  }}
+                  onReset={() => {
+                    player.current?.pause();
+                    resetEngines();
+                  }}
+                />
+              )}
+              <section className="mixer-panel" hidden={panel !== "tools"}>
+                <div className="section-heading">
+                  <h2>
+                    <AudioLines size={17} /> Ensemble mix
+                  </h2>
+                  <span>4 PARTS</span>
                 </div>
-                <ol>
-                  <li>
-                    <b>1</b>เปิดกล้อง ให้เห็นมือทั้งสองข้าง
-                  </li>
-                  <li>
-                    <b>2</b>แยกมือออกเล็กน้อย รอวัดระยะอัตโนมัติ
-                  </li>
-                  <li>
-                    <b>3</b>ขยับมือเพื่อเล่น หยุดขยับเพื่อพัก
-                  </li>
-                </ol>
-                <p>
-                  มือคู่ไปซ้าย: ไวโอลิน · ตรงกลาง: ทั้งวง · ขวา: เครื่องสายต่ำ ·
-                  ความสูงมือปรับระดับเสียง — นี่คือ interaction ต้นฉบับ ไม่ใช่เกณฑ์สอบวาทยกร
-                </p>
+                {SECTIONS.map((id, index) => (
+                  <div className="mixer-row" key={id}>
+                    <span className={`section-dot section-${id}`} />
+                    <button
+                      className="section-name"
+                      onClick={() => setSelected(id)}
+                    >
+                      {LABELS[id]}
+                    </button>
+                    <div
+                      className={`mini-level ${(transport.playing || transport.held) && soundingSections[id] ? "level-playing" : ""}`}
+                      style={
+                        {
+                          "--level": transport.dynamics,
+                          "--offset": `${index * -0.2}s`,
+                        } as React.CSSProperties
+                      }
+                    >
+                      {Array.from({ length: 12 }, (_, n) => (
+                        <i key={n} />
+                      ))}
+                    </div>
+                    <button
+                      className={`mix-button ${solo === id ? "mix-active" : ""}`}
+                      aria-label={`Solo ${LABELS[id]}`}
+                      aria-pressed={solo === id}
+                      onClick={() => setSolo(solo === id ? null : id)}
+                    >
+                      S
+                    </button>
+                    <button
+                      className={`mix-button ${!sections[id] ? "mix-active" : ""}`}
+                      aria-label={`Mute ${LABELS[id]}`}
+                      aria-pressed={!sections[id]}
+                      onClick={() =>
+                        setSections((current) => ({
+                          ...current,
+                          [id]: !current[id],
+                        }))
+                      }
+                    >
+                      {sections[id] ? (
+                        <Volume2 size={13} />
+                      ) : (
+                        <VolumeX size={13} />
+                      )}
+                    </button>
+                  </div>
+                ))}
+                <div className="hold-controls">
+                  <button
+                    className="small-button"
+                    disabled={!transport.playing && !transport.held}
+                    onClick={() => {
+                      if (transport.held) {
+                        player.current?.resume();
+                        record("Fermata: manual resume");
+                      } else {
+                        player.current?.hold();
+                        record("Fermata: manual hold");
+                      }
+                    }}
+                  >
+                    {transport.held ? "Resume sound" : "Hold sound"}
+                  </button>
+                  <span>Manual rehearsal response</span>
+                </div>
+                {selected && (
+                  <div className="section-detail">
+                    <strong>{LABELS[selected]} · selected section</strong>
+                    <label>
+                      Section level{" "}
+                      <span>{Math.round(sectionLevels[selected] * 100)}%</span>
+                      <input
+                        aria-label="Selected section level"
+                        type="range"
+                        min="0"
+                        max="1"
+                        step="0.01"
+                        value={sectionLevels[selected]}
+                        onChange={(event) =>
+                          setSectionLevels((current) => ({
+                            ...current,
+                            [selected]: Number(event.target.value),
+                          }))
+                        }
+                      />
+                    </label>
+                    <label>
+                      Articulation
+                      <select
+                        aria-label="Selected articulation"
+                        value={articulations[selected]}
+                        onChange={(event) =>
+                          setArticulations((current) => ({
+                            ...current,
+                            [selected]: event.target.value as
+                              "neutral" | "legato" | "staccato",
+                          }))
+                        }
+                      >
+                        <option value="neutral">Neutral</option>
+                        <option value="legato">Legato</option>
+                        <option value="staccato">Staccato</option>
+                      </select>
+                    </label>
+                    <small>
+                      Manual interpretation controls · not inferred from a hand
+                      pose
+                    </small>
+                  </div>
+                )}
+                <div className="dynamics-control">
+                  <label htmlFor="dynamics">
+                    Expression{" "}
+                    <span>{Math.round(transport.dynamics * 100)}%</span>
+                  </label>
+                  <input
+                    id="dynamics"
+                    type="range"
+                    min="0.1"
+                    max="1"
+                    step="0.01"
+                    value={transport.dynamics}
+                    onChange={(event) => {
+                      const value = Number(event.target.value);
+                      player.current?.setDynamics(value);
+                      audio.current?.setExpression(value);
+                      setTransport((current) => ({
+                        ...current,
+                        dynamics: value,
+                      }));
+                    }}
+                  />
+                </div>
               </section>
-            )}
-            {mode === "study" && (
-              <TrainingPanel
-                lesson={lesson}
-                onLesson={(value) => {
-                  player.current?.pause();
-                  resetEngines();
-                  setLesson(value);
-                }}
-                meter={piece.beatsPerBar}
-                handedness={handedness}
-                beatIndex={studyObservation.beatIndex}
-                feedback={studyObservation.feedback}
-                cameraReady={cameraState === "on" && tracking && !calibrating}
-                armed={studyObservation.armed}
-                onArm={() => {
-                  player.current?.stop();
-                  training.current.arm();
-                  setStudyObservation((current) => ({
-                    ...current,
-                    armed: true,
-                    feedback:
-                      "พร้อมรับการเตรียมเข้าจังหวะ 1 ตามบทฝึก ไม่ต้องแบมือหรือยกสูงตามตำแหน่งตายตัว",
-                  }));
-                  record("Study armed");
-                }}
-                onReset={() => {
-                  player.current?.pause();
-                  resetEngines();
-                }}
-              />
-            )}
+            </div>
+            <div
+              className="stage-copy"
+              hidden={cameraState !== "off" || panel !== null}
+            >
+              <span>YOUR MOVEMENT. THEIR MUSIC.</span>
+              <h2>Take the podium.</h2>
+              <p>เปิดกล้อง · ให้เห็นแขนทั้งสอง · ขยับมือเพื่อเริ่มวง</p>
+            </div>
             <div className="workspace-grid">
               <section className="ensemble-panel" aria-label="Orchestra stage">
                 <div className="panel-toolbar">
@@ -889,8 +1058,13 @@ export default function App() {
                   dynamics={transport.dynamics}
                   activeSections={activeSections}
                   selectedSection={selected}
-                  onSelect={setSelected}
+                  onSelect={(id) => {
+                    setSelected(id);
+                    setPanel("tools");
+                  }}
                   layout={layout}
+                  bodyLandmarks={skeleton.bodyLandmarks}
+                  hands={skeleton.hands}
                 />
                 <div className="stage-footer">
                   <span>
@@ -916,41 +1090,13 @@ export default function App() {
                           : "Camera off"}
                   </span>
                 </div>
-                <div
-                  className={`camera-preview ${cameraState === "off" ? "camera-inactive" : ""}`}
-                >
-                  <video ref={videoRef} muted playsInline />
-                  <canvas
-                    ref={canvasRef}
-                    width="640"
-                    height="480"
-                    aria-hidden="true"
-                  />
-                  {cameraState === "off" && (
-                    <div className="camera-placeholder">
-                      <div className="camera-symbol">
-                        <Hand size={31} strokeWidth={1.2} />
-                      </div>
-                      <strong>The music follows you.</strong>
-                      <span>
-                        Enable your camera to conduct
-                        <br />
-                        with your hands.
-                      </span>
-                    </div>
-                  )}
-                  <div className="viewfinder tl" />
-                  <div className="viewfinder tr" />
-                  <div className="viewfinder bl" />
-                  <div className="viewfinder br" />
-                  {cameraState === "on" && (
-                    <div className="camera-overlay">
-                      {calibrating
-                        ? "CALIBRATING…"
-                        : `${inference} ms inference · ${handedness} hand`}
-                    </div>
-                  )}
-                </div>
+                <video
+                  ref={videoRef}
+                  muted
+                  playsInline
+                  className="capture-video"
+                  aria-hidden="true"
+                />
                 <button
                   className={`primary camera-button ${cameraState !== "off" ? "secondary" : ""}`}
                   onClick={() => void startCamera()}
@@ -966,6 +1112,11 @@ export default function App() {
                       ? "Cancel loading"
                       : "Turn camera off"}
                 </button>
+                {cameraState === "on" && (
+                  <p className="live-feedback" role="status">
+                    {gesture}
+                  </p>
+                )}
                 <p className="camera-note" role="status">
                   {cameraMessage}
                 </p>
@@ -1188,7 +1339,19 @@ export default function App() {
               </div>
             </section>
             <div className="lower-grid">
-              <section className="score-panel">
+              <section
+                className="score-panel"
+                data-panel="score"
+                aria-label="Score panel"
+                hidden={panel !== "score"}
+              >
+                <button
+                  className="drawer-close"
+                  aria-label="Close score"
+                  onClick={closePanel}
+                >
+                  <X size={18} />
+                </button>
                 <div className="section-heading">
                   <h2>
                     <Music2 size={17} /> Follow the score
@@ -1208,7 +1371,9 @@ export default function App() {
                     </select>
                   </label>
                 </div>
-                <Notation piece={piece} beat={transport.beat} />
+                {panel === "score" && (
+                  <Notation piece={piece} beat={transport.beat} />
+                )}
                 <button
                   className="text-button score-download"
                   onClick={downloadScore}
@@ -1216,153 +1381,13 @@ export default function App() {
                   <Download size={12} /> Download MusicXML
                 </button>
               </section>
-              <section className="mixer-panel">
-                <div className="section-heading">
-                  <h2>
-                    <AudioLines size={17} /> Ensemble mix
-                  </h2>
-                  <span>4 PARTS</span>
-                </div>
-                {SECTIONS.map((id, index) => (
-                  <div className="mixer-row" key={id}>
-                    <span className={`section-dot section-${id}`} />
-                    <button
-                      className="section-name"
-                      onClick={() => setSelected(id)}
-                    >
-                      {LABELS[id]}
-                    </button>
-                    <div
-                      className={`mini-level ${(transport.playing || transport.held) && soundingSections[id] ? "level-playing" : ""}`}
-                      style={
-                        {
-                          "--level": transport.dynamics,
-                          "--offset": `${index * -0.2}s`,
-                        } as React.CSSProperties
-                      }
-                    >
-                      {Array.from({ length: 12 }, (_, n) => (
-                        <i key={n} />
-                      ))}
-                    </div>
-                    <button
-                      className={`mix-button ${solo === id ? "mix-active" : ""}`}
-                      aria-label={`Solo ${LABELS[id]}`}
-                      aria-pressed={solo === id}
-                      onClick={() => setSolo(solo === id ? null : id)}
-                    >
-                      S
-                    </button>
-                    <button
-                      className={`mix-button ${!sections[id] ? "mix-active" : ""}`}
-                      aria-label={`Mute ${LABELS[id]}`}
-                      aria-pressed={!sections[id]}
-                      onClick={() =>
-                        setSections((current) => ({
-                          ...current,
-                          [id]: !current[id],
-                        }))
-                      }
-                    >
-                      {sections[id] ? (
-                        <Volume2 size={13} />
-                      ) : (
-                        <VolumeX size={13} />
-                      )}
-                    </button>
-                  </div>
-                ))}
-                <div className="hold-controls">
-                  <button
-                    className="small-button"
-                    disabled={!transport.playing && !transport.held}
-                    onClick={() => {
-                      if (transport.held) {
-                        player.current?.resume();
-                        record("Fermata: manual resume");
-                      } else {
-                        player.current?.hold();
-                        record("Fermata: manual hold");
-                      }
-                    }}
-                  >
-                    {transport.held ? "Resume sound" : "Hold sound"}
-                  </button>
-                  <span>Manual rehearsal response</span>
-                </div>
-                {selected && (
-                  <div className="section-detail">
-                    <strong>{LABELS[selected]} · selected section</strong>
-                    <label>
-                      Section level{" "}
-                      <span>{Math.round(sectionLevels[selected] * 100)}%</span>
-                      <input
-                        aria-label="Selected section level"
-                        type="range"
-                        min="0"
-                        max="1"
-                        step="0.01"
-                        value={sectionLevels[selected]}
-                        onChange={(event) =>
-                          setSectionLevels((current) => ({
-                            ...current,
-                            [selected]: Number(event.target.value),
-                          }))
-                        }
-                      />
-                    </label>
-                    <label>
-                      Articulation
-                      <select
-                        aria-label="Selected articulation"
-                        value={articulations[selected]}
-                        onChange={(event) =>
-                          setArticulations((current) => ({
-                            ...current,
-                            [selected]: event.target.value as
-                              "neutral" | "legato" | "staccato",
-                          }))
-                        }
-                      >
-                        <option value="neutral">Neutral</option>
-                        <option value="legato">Legato</option>
-                        <option value="staccato">Staccato</option>
-                      </select>
-                    </label>
-                    <small>
-                      Manual interpretation controls · not inferred from a hand
-                      pose
-                    </small>
-                  </div>
-                )}
-                <div className="dynamics-control">
-                  <label htmlFor="dynamics">
-                    Expression{" "}
-                    <span>{Math.round(transport.dynamics * 100)}%</span>
-                  </label>
-                  <input
-                    id="dynamics"
-                    type="range"
-                    min="0.1"
-                    max="1"
-                    step="0.01"
-                    value={transport.dynamics}
-                    onChange={(event) => {
-                      const value = Number(event.target.value);
-                      player.current?.setDynamics(value);
-                      audio.current?.setExpression(value);
-                      setTransport((current) => ({
-                        ...current,
-                        dynamics: value,
-                      }));
-                    }}
-                  />
-                </div>
-              </section>
             </div>
           </>
         ) : (
           <section className="review-panel">
+            <button className="small-button" onClick={() => setTab("studio")}>
+              Back to orchestra
+            </button>
             <div className="section-heading">
               <h2>Session notebook</h2>
               <button
