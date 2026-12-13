@@ -3,6 +3,7 @@ export interface VisionResult {
   frame: HandFrame;
   hands: Point[][];
   inferenceMs: number;
+  bodyWrists?: { left?: Point; right?: Point };
 }
 
 export class CameraTracker {
@@ -126,6 +127,7 @@ export class CameraTracker {
               frame,
               hands: data.landmarks,
               inferenceMs: data.inferenceMs,
+              bodyWrists: data.bodyWrists,
             });
           }
         };

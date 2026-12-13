@@ -16,6 +16,19 @@ if (createHash("sha256").update(bytes).digest("hex") !== expectedHash)
     "Hand model checksum changed; review upstream provenance before updating.",
   );
 await writeFile("public/vision/hand_landmarker.task", bytes);
+const poseModelUrl =
+  "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
+const poseResponse = await fetch(poseModelUrl);
+if (!poseResponse.ok)
+  throw new Error(`Pose model download failed: ${poseResponse.status}`);
+const poseBytes = Buffer.from(await poseResponse.arrayBuffer());
+const poseHash =
+  "59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a";
+if (createHash("sha256").update(poseBytes).digest("hex") !== poseHash)
+  throw new Error(
+    "Pose model checksum changed; review upstream provenance before updating.",
+  );
+await writeFile("public/vision/pose_landmarker_lite.task", poseBytes);
 const pkg = JSON.parse(
   await readFile("node_modules/@mediapipe/tasks-vision/package.json", "utf8"),
 );
@@ -26,11 +39,12 @@ await writeFile(
       modelUrl,
       sha256: createHash("sha256").update(bytes).digest("hex"),
       runtimeVersion: pkg.version,
+      pose: { modelUrl: poseModelUrl, sha256: poseHash },
     },
     null,
     2,
   ),
 );
 console.log(
-  `Prepared local MediaPipe ${pkg.version}, model ${(bytes.length / 1024 / 1024).toFixed(1)} MiB`,
+  `Prepared local MediaPipe ${pkg.version}, hand ${(bytes.length / 1024 / 1024).toFixed(1)} MiB, pose ${(poseBytes.length / 1024 / 1024).toFixed(1)} MiB`,
 );

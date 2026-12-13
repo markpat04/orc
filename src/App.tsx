@@ -29,6 +29,7 @@ import { CameraTracker } from "./camera";
 import type { VisionResult } from "./camera";
 import { SemiConductorController } from "./upstream/semi-conductor/controller";
 import { TrainingEngine } from "./training";
+import { AutoCalibration } from "./auto-calibration";
 import TrainingPanel from "./TrainingPanel";
 import { LESSONS } from "./pedagogy";
 import type { LessonId } from "./pedagogy";
@@ -104,6 +105,7 @@ export default function App() {
   const [tracking, setTracking] = useState(false);
   const [gesture, setGesture] = useState("Ready when you are");
   const [inference, setInference] = useState(0);
+  const [handsSeen, setHandsSeen] = useState({ left: false, right: false });
   const [events, setEvents] = useState<Entry[]>([]);
   const [calibrating, setCalibrating] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -111,6 +113,7 @@ export default function App() {
   const audio = useRef<OrchestraAudio | null>(null);
   const player = useRef<Transport | null>(null);
   const remix = useRef(new SemiConductorController());
+  const autoCalibration = useRef(new AutoCalibration());
   const training = useRef(new TrainingEngine());
   const motionTrail = useRef<{ x: number; y: number; time: number }[]>([]);
   const camera = useRef<CameraTracker | null>(null);
@@ -181,6 +184,7 @@ export default function App() {
   }
 
   function resetEngines(clearCalibration = false) {
+    autoCalibration.current.reset();
     clearTimeout(calibrationTimer.current);
     calibrationSamples.current = [];
     setCalibrating(false);
@@ -431,10 +435,30 @@ export default function App() {
     }
   }
   function handleVision(result: VisionResult) {
-    const { frame } = result;
+    const frame = { ...result.frame };
+    if (latest.current.mode === "remix" && result.bodyWrists) {
+      if (!frame.left && result.bodyWrists.left)
+        frame.left = [result.bodyWrists.left];
+      if (!frame.right && result.bodyWrists.right)
+        frame.right = [result.bodyWrists.right];
+    }
     const observation =
       latest.current.mode === "study" ? training.current.process(frame) : null;
-    const snapshot = observation ?? remix.current.process(frame);
+    let snapshot = observation ?? remix.current.process(frame);
+    if (
+      !observation &&
+      !(snapshot as ReturnType<SemiConductorController["process"]>)
+        .calibrated &&
+      !latest.current.calibrating
+    ) {
+      const span = autoCalibration.current.observe(frame);
+      if (span !== null) {
+        remix.current.calibrate(span);
+        snapshot = remix.current.process(frame);
+        setRemixCalibrated(true);
+        record("Automatic motion-scale calibration");
+      }
+    }
     const context = canvasRef.current?.getContext("2d");
     if (context) {
       context.clearRect(0, 0, 640, 480);
@@ -463,6 +487,16 @@ export default function App() {
         });
         context.stroke();
       } else motionTrail.current = [];
+      for (const side of ["left", "right"] as const) {
+        if (!result.frame[side] && result.bodyWrists?.[side]) {
+          const wrist = result.bodyWrists[side]!;
+          context.beginPath();
+          context.arc(wrist.x * 640, wrist.y * 480, 8, 0, Math.PI * 2);
+          context.strokeStyle = "#e9b79b";
+          context.lineWidth = 3;
+          context.stroke();
+        }
+      }
       for (const hand of result.hands) {
         context.strokeStyle = "#c9edb4";
         context.lineWidth = 3;
@@ -578,6 +612,7 @@ export default function App() {
     if (performance.now() - lastRender.current > 100) {
       lastRender.current = performance.now();
       setTracking(snapshot.tracking);
+      setHandsSeen({ left: !!frame.left, right: !!frame.right });
       setGesture(
         observation
           ? observation.feedback
@@ -789,7 +824,7 @@ export default function App() {
                     <b>1</b>เปิดกล้อง ให้เห็นมือทั้งสองข้าง
                   </li>
                   <li>
-                    <b>2</b>กางแขน กด Calibrate arm span ค้าง 3 วินาที
+                    <b>2</b>แยกมือออกเล็กน้อย รอวัดระยะอัตโนมัติ
                   </li>
                   <li>
                     <b>3</b>ขยับมือเพื่อเล่น หยุดขยับเพื่อพัก
@@ -934,10 +969,26 @@ export default function App() {
                 <p className="camera-note" role="status">
                   {cameraMessage}
                 </p>
+                {cameraState === "on" && (
+                  <div
+                    className="tracking-diagnostics"
+                    role="status"
+                    aria-label="Tracking diagnostics"
+                  >
+                    มือซ้าย {handsSeen.left ? "✓" : "ไม่พบ"} · มือขวา{" "}
+                    {handsSeen.right ? "✓" : "ไม่พบ"}
+                    <br />
+                    {!handsSeen.left || !handsSeen.right
+                      ? "ให้เห็นมือทั้งสองข้างครบในภาพ"
+                      : !remixCalibrated && mode === "remix"
+                        ? "แยกมือออกเล็กน้อย ระบบกำลังวัดระยะอัตโนมัติ"
+                        : "ขยับมือขึ้น–ลงต่อเนื่องเพื่อเล่น"}
+                  </div>
+                )}
                 <div className="gesture-readout">
                   <span className="eyebrow">
                     {mode === "remix"
-                      ? `SEMI-CONDUCTOR · ${remixCalibrated ? (zone ?? "TRACKING") : "CALIBRATE FIRST"}`
+                      ? `SEMI-CONDUCTOR · ${remixCalibrated ? (zone ?? "TRACKING") : "AUTO SIZING"}`
                       : "STUDY OBSERVATION"}
                   </span>
                   <strong>
@@ -991,6 +1042,7 @@ export default function App() {
                 </div>
                 <button
                   className="text-button calibrate"
+                  hidden={mode === "remix"}
                   disabled={cameraState !== "on" || calibrating}
                   onClick={calibrate}
                 >
@@ -1488,10 +1540,10 @@ export default function App() {
                     <li>
                       <Hand />
                       <div>
-                        <strong>1. ปรับเทียบแขน</strong>
+                        <strong>1. เปิดกล้องแล้วให้เห็นสองมือ</strong>
                         <p>
-                          เปิดกล้อง กางแขนทั้งสองข้างออกให้เห็นมือครบ แล้วกด Calibrate
-                          arm span ค้างตำแหน่งประมาณ 3 วินาที
+                          เปิดกล้อง ให้เห็นแขนและมือทั้งสองข้าง แยกมือออกเล็กน้อย
+                          ระบบวัดระยะให้อัตโนมัติ ไม่ต้องกด Calibrate
                         </p>
                       </div>
                     </li>

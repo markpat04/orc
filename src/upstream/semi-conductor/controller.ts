@@ -164,7 +164,10 @@ export class SemiConductorController {
     }
     if (this.previousTime !== undefined && frame.time <= this.previousTime)
       return snapshot(true, "Waiting for a new camera frame");
-    if (this.previousTime !== undefined && frame.time - this.previousTime > 300)
+    if (
+      this.previousTime !== undefined &&
+      frame.time - this.previousTime > 1800
+    )
       this.clearContinuity();
     this.previousTime = frame.time;
     if (this.armspan === undefined)

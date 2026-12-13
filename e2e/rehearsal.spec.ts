@@ -83,7 +83,7 @@ test("manual fermata sustains real audio after the normal note end and resumes",
     .click();
 });
 
-test("upstream remix control integrates synthetic wrists without palm or fist passwords", async ({
+test("upstream remix starts from visible moving wrists without manual calibration", async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -92,6 +92,7 @@ test("upstream remix control integrates synthetic wrists without palm or fist pa
       left: { x: 0.8, y: 0.5 },
       right: { x: 0.2, y: 0.5 },
       moving: false,
+      bodyOnly: false,
       timer: 0,
     };
     (window as unknown as { remixFixture: typeof state }).remixFixture = state;
@@ -123,7 +124,12 @@ test("upstream remix control integrates synthetic wrists without palm or fist pa
               data: {
                 type: "result",
                 time: message.time,
-                landmarks: [hand(state.left), hand(state.right)],
+                landmarks: state.bodyOnly
+                  ? []
+                  : [hand(state.left), hand(state.right)],
+                bodyWrists: state.bodyOnly
+                  ? { left: state.left, right: state.right }
+                  : undefined,
                 handedness: [
                   [{ categoryName: "Left" }],
                   [{ categoryName: "Right" }],
@@ -143,11 +149,9 @@ test("upstream remix control integrates synthetic wrists without palm or fist pa
     .getByRole("button", { name: "Enable camera", exact: true })
     .click();
   await expect(page.locator(".camera-note")).toContainText("Camera ready");
-  await page
-    .getByRole("button", { name: "Calibrate arm span", exact: true })
-    .click();
-  await expect(page.locator(".gesture-readout .eyebrow")).not.toContainText(
-    "CALIBRATE FIRST",
+
+  await expect(page.locator(".gesture-readout .eyebrow")).toContainText(
+    "center",
     { timeout: 10000 },
   );
   await page.evaluate(() => {
@@ -178,6 +182,7 @@ test("upstream remix control integrates synthetic wrists without palm or fist pa
         };
       }
     ).remixFixture;
+    (f as typeof f & { bodyOnly: boolean }).bodyOnly = true;
     f.left.x = 0.9;
     f.right.x = 0.5;
   });

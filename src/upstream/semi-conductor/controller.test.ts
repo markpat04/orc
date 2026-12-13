@@ -84,6 +84,39 @@ describe("Semi-Conductor upstream math parity", () => {
 });
 
 describe("SemiConductorController session state", () => {
+  it("can start and pause with valid wrist frames spaced 400 ms apart", () => {
+    const controller = new SemiConductorController();
+    controller.calibrate(0.4);
+    const moving = Array.from({ length: 10 }, (_, i) =>
+      controller.process(frame(i * 400, 0.2 + i * 0.04)),
+    );
+    expect(
+      moving
+        .flatMap((snapshot) => snapshot.events)
+        .some((event) => event.type === "start"),
+    ).toBe(true);
+    expect(moving.at(-1)?.tempoReady).toBe(true);
+    const still = Array.from({ length: 16 }, (_, i) =>
+      controller.process(frame(4000 + i * 400, 0.56)),
+    );
+    expect(
+      still
+        .flatMap((snapshot) => snapshot.events)
+        .some((event) => event.type === "stop"),
+    ).toBe(true);
+  });
+
+  it("continues recognizing movement on a 2.5 FPS camera instead of resetting each frame", () => {
+    const controller = new SemiConductorController();
+    controller.calibrate(0.4);
+    const snapshots = Array.from({ length: 8 }, (_, i) =>
+      controller.process(frame(i * 400, 0.2 + (i % 4) * 0.12)),
+    );
+    expect(
+      snapshots.some((s) => s.events.some((event) => event.type === "start")),
+    ).toBe(true);
+    expect(snapshots.at(-1)?.tempoReady).toBe(true);
+  });
   it("resets movement while preserving arm-span calibration and last tempo", () => {
     const controller = new SemiConductorController();
     controller.calibrate(0.4);
@@ -185,9 +218,9 @@ describe("SemiConductorController session state", () => {
     controller.calibrate(0.4);
     controller.process(frame(0, 0.2));
     controller.process(frame(50, 0.6));
-    expect(controller.process(frame(1000, 0.8)).events).toEqual([]);
-    expect(controller.process(frame(900, 0.1)).events).toEqual([]);
-    expect(controller.process(frame(1050, 0.8)).tempoReady).toBe(false);
+    expect(controller.process(frame(2000, 0.8)).events).toEqual([]);
+    expect(controller.process(frame(1900, 0.1)).events).toEqual([]);
+    expect(controller.process(frame(2050, 0.8)).tempoReady).toBe(false);
   });
 
   it("never shares smoothing, samples or calibration between sessions", () => {
