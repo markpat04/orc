@@ -3,15 +3,20 @@ import { OrchestraAudio } from "./audio";
 import { PIECES } from "./score";
 
 describe("playable original studies", () => {
-  it("keeps all section notes within complete 4/4 loops", () => {
-    expect(new Set(PIECES.map((piece) => piece.id)).size).toBe(3);
+  it("keeps all section notes within complete 2/4, 3/4 and 4/4 loops", () => {
+    expect(new Set(PIECES.map((piece) => piece.id)).size).toBe(6);
+    expect(new Set(PIECES.map((piece) => piece.beatsPerBar))).toEqual(
+      new Set([2, 3, 4]),
+    );
     for (const piece of PIECES) {
       expect(piece.totalBeats % piece.beatsPerBar).toBe(0);
       expect(new Set(piece.notes.map((note) => note.section)).size).toBe(4);
       for (const note of piece.notes) {
         expect(note.beat).toBeGreaterThanOrEqual(0);
         expect(note.duration).toBeGreaterThan(0);
-        expect(note.beat + note.duration).toBeLessThanOrEqual(piece.totalBeats);
+        expect(note.beat + note.duration).toBeLessThanOrEqual(
+          piece.totalBeats + 0.000001,
+        );
         expect(note.midi).toBeGreaterThanOrEqual(21);
         expect(note.midi).toBeLessThanOrEqual(108);
       }
@@ -169,6 +174,57 @@ describe("browser audio lifecycle and timing", () => {
       10,
       0.025,
     );
+    audio.dispose();
+  });
+
+  it("changes live section levels independently and retains pre-init settings", async () => {
+    const { gainNodes } = mockAudioContext();
+    const audio = new OrchestraAudio();
+    audio.setSectionLevel("violin", 0.4);
+    await audio.init();
+    audio.playNote(60, 1, "violin");
+    const violinBus = gainNodes.at(-1)!;
+    expect(violinBus.gain.value).toBe(0.4);
+    audio.playNote(48, 1, "cello");
+    const celloBus = gainNodes.at(-1)!;
+    audio.setSectionLevel("violin", 0.2);
+    expect(violinBus.gain.setTargetAtTime).toHaveBeenCalledWith(0.2, 10, 0.035);
+    expect(celloBus.gain.setTargetAtTime).not.toHaveBeenCalled();
+    audio.dispose();
+  });
+
+  it("sustains sounding notes during a fermata, cancels upcoming notes and resumes remaining duration", async () => {
+    const { context, oscillators, gainNodes } = mockAudioContext();
+    const audio = new OrchestraAudio();
+    await audio.init();
+    audio.playNote(60, 1, "violin");
+    const soundingEnvelope = gainNodes[3];
+    audio.playNote(48, 1, "cello", 0.7, 0.5);
+    context.currentTime = 10.2;
+    audio.hold();
+    expect(soundingEnvelope.gain.cancelAndHoldAtTime).toHaveBeenCalledWith(
+      10.2,
+    );
+    expect(oscillators[0].stop).toHaveBeenLastCalledWith(310.2);
+    expect(oscillators[3].stop.mock.lastCall![0]).toBeCloseTo(10.23);
+    context.currentTime = 12;
+    audio.resumeHeld();
+    expect(oscillators[0].stop.mock.lastCall![0]).toBeCloseTo(12.995);
+    audio.stop();
+    expect(oscillators[0].stop).toHaveBeenLastCalledWith(12.03);
+    audio.dispose();
+  });
+
+  it("retimes only sounding note lengths when the conductor changes tempo", async () => {
+    const { context, oscillators } = mockAudioContext();
+    const audio = new OrchestraAudio();
+    await audio.init();
+    audio.playNote(60, 1, "violin");
+    audio.playNote(48, 1, "cello", 0.7, 0.5);
+    context.currentTime = 10.2;
+    audio.retimeActive(2);
+    expect(oscillators[0].stop.mock.lastCall![0]).toBeCloseTo(11.995);
+    expect(oscillators[3].stop).toHaveBeenCalledTimes(1);
     audio.dispose();
   });
 });

@@ -1,5 +1,7 @@
 # Prototype specification
 
+**Scope update:** Default interaction is now the actual Semi-Conductor-derived Remix controller (two-wrist calibration, speed/zone/height/stillness). A separate sourced Study mode covers bounded preparation/pattern observations and reference-only expressive lessons. Five original studies plus all 701 note events from the upstream Mozart arrangement are selectable. See TRAINING_SPEC.md and UPSTREAM_MIGRATION.md; historical game-gesture descriptions below are superseded.
+
 Version 0.1. Scope agreed 2026-12-13. This document defines acceptance targets; completion evidence belongs in the validation/review report, not in unchecked claims here.
 
 ## Outcome

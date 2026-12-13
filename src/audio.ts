@@ -6,7 +6,14 @@ interface Voice {
   filter: BiquadFilterNode;
   end: number;
   stopped: boolean;
+  start: number;
+  noteEnd: number;
+  release: number;
+  sustain: number;
+  heldRemaining?: number;
 }
+
+export type Articulation = "legato" | "staccato" | "neutral";
 
 const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value));
@@ -43,6 +50,8 @@ export class OrchestraAudio {
   private expression = 1;
   private initializing: Promise<void> | null = null;
   private generation = 0;
+  private sectionLevels = new Map<string, number>();
+  private sectionBuses = new Map<string, GainNode>();
 
   get currentTime(): number {
     return this.context?.currentTime ?? 0;
@@ -129,6 +138,7 @@ export class OrchestraAudio {
     section: string,
     velocity = 0.7,
     delaySeconds = 0,
+    articulation: Articulation = "neutral",
   ): void {
     const context = this.context;
     if (!context || context.state !== "running" || !this.input) return;
@@ -159,7 +169,11 @@ export class OrchestraAudio {
     );
     filter.Q.value = 0.45;
     const envelope = context.createGain();
-    const attack = Math.min(timbre.attack, noteDuration * 0.3);
+    const attack = Math.min(
+      articulation === "staccato" ? 0.012 : timbre.attack,
+      noteDuration * 0.3,
+    );
+    const release = articulation === "staccato" ? 0.055 : timbre.release;
     const peak = timbre.level * clamp(velocity, 0, 1);
     envelope.gain.setValueAtTime(0, now);
     envelope.gain.linearRampToValueAtTime(peak, now + attack);
@@ -170,10 +184,17 @@ export class OrchestraAudio {
     envelope.gain.setValueAtTime(peak * 0.78, now + noteDuration);
     envelope.gain.exponentialRampToValueAtTime(
       0.0001,
-      now + noteDuration + timbre.release,
+      now + noteDuration + release,
     );
     filter.connect(envelope);
-    envelope.connect(this.input);
+    let sectionBus = this.sectionBuses.get(section);
+    if (!sectionBus) {
+      sectionBus = context.createGain();
+      sectionBus.gain.value = this.sectionLevels.get(section) ?? 1;
+      sectionBus.connect(this.input);
+      this.sectionBuses.set(section, sectionBus);
+    }
+    envelope.connect(sectionBus);
     const oscillators = [-timbre.detune, timbre.detune].map((detune) => {
       const oscillator = context.createOscillator();
       oscillator.type = "sawtooth";
@@ -192,8 +213,12 @@ export class OrchestraAudio {
       oscillators,
       envelope,
       filter,
-      end: now + noteDuration + timbre.release + 0.025,
+      end: now + noteDuration + release + 0.025,
       stopped: false,
+      start: now,
+      noteEnd: now + noteDuration,
+      release,
+      sustain: peak * 0.78,
     };
     this.voices.add(voice);
     let ended = 0;
@@ -228,6 +253,82 @@ export class OrchestraAudio {
         this.context.currentTime,
         0.045,
       );
+  }
+
+  setSectionLevel(section: string, value: number): void {
+    if (!Number.isFinite(value)) return;
+    const level = clamp(value, 0, 1);
+    this.sectionLevels.set(section, level);
+    const bus = this.sectionBuses.get(section);
+    if (bus && this.context)
+      bus.gain.setTargetAtTime(level, this.context.currentTime, 0.035);
+  }
+
+  /** Explicit rehearsal fermata: preserve sounding notes; cancel upcoming attacks. */
+  hold(): void {
+    if (!this.context) return;
+    const now = this.context.currentTime;
+    for (const voice of this.voices) {
+      if (voice.stopped || voice.heldRemaining !== undefined) continue;
+      if (voice.start > now || voice.noteEnd <= now) {
+        this.fadeVoice(voice, now);
+        this.voices.delete(voice);
+        continue;
+      }
+      voice.heldRemaining = Math.max(0.035, voice.noteEnd - now);
+      voice.envelope.gain.cancelAndHoldAtTime(now);
+      // A bounded fail-safe avoids orphaned tones if a tab never resumes.
+      voice.end = now + 300;
+      voice.oscillators.forEach((oscillator) => oscillator.stop(voice.end));
+    }
+  }
+
+  resumeHeld(durationScale = 1): void {
+    if (!this.context) return;
+    const now = this.context.currentTime;
+    for (const voice of this.voices) {
+      if (voice.stopped || voice.heldRemaining === undefined) continue;
+      const remaining =
+        voice.heldRemaining *
+        clamp(Number.isFinite(durationScale) ? durationScale : 1, 0.1, 10);
+      voice.heldRemaining = undefined;
+      voice.noteEnd = now + remaining;
+      voice.end = voice.noteEnd + voice.release + 0.025;
+      voice.envelope.gain.setTargetAtTime(voice.sustain, now, 0.025);
+      voice.envelope.gain.setValueAtTime(voice.sustain, voice.noteEnd);
+      voice.envelope.gain.exponentialRampToValueAtTime(
+        0.0001,
+        voice.noteEnd + voice.release,
+      );
+      voice.oscillators.forEach((oscillator) => oscillator.stop(voice.end));
+    }
+  }
+
+  /** Follow tempo changes for notes already sounding, preserving their remaining musical length. */
+  retimeActive(durationScale: number): void {
+    if (!this.context || !Number.isFinite(durationScale) || durationScale <= 0)
+      return;
+    const now = this.context.currentTime;
+    for (const voice of this.voices) {
+      if (
+        voice.stopped ||
+        voice.heldRemaining !== undefined ||
+        voice.start > now ||
+        voice.noteEnd <= now
+      )
+        continue;
+      const remaining = clamp((voice.noteEnd - now) * durationScale, 0.01, 60);
+      voice.noteEnd = now + remaining;
+      voice.end = voice.noteEnd + voice.release + 0.025;
+      voice.envelope.gain.cancelAndHoldAtTime(now);
+      voice.envelope.gain.setTargetAtTime(voice.sustain, now, 0.025);
+      voice.envelope.gain.setValueAtTime(voice.sustain, voice.noteEnd);
+      voice.envelope.gain.exponentialRampToValueAtTime(
+        0.0001,
+        voice.noteEnd + voice.release,
+      );
+      voice.oscillators.forEach((oscillator) => oscillator.stop(voice.end));
+    }
   }
 
   stop(): void {
@@ -269,6 +370,7 @@ export class OrchestraAudio {
     this.master = null;
     this.input = null;
     this.meter = null;
+    this.sectionBuses.clear();
     this.initializing = null;
     if (context && context.state !== "closed")
       void context.close().catch(() => undefined);

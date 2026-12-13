@@ -7,6 +7,7 @@ interface StageProps {
   beat: number;
   dynamics: number;
   activeSections: Record<SectionId, boolean>;
+  soundingSections?: Record<SectionId, boolean>;
   selectedSection: SectionId | null;
   onSelect: (id: SectionId) => void;
   layout: "american" | "german";
@@ -194,6 +195,7 @@ export default function Stage({
   beat,
   dynamics,
   activeSections,
+  soundingSections,
   selectedSection,
   onSelect,
   layout,
@@ -314,7 +316,7 @@ export default function Stage({
           const { x, y, rotate } = positions[id];
           const active = activeSections[id];
           const selected = selectedSection === id;
-          const moving = playing && active;
+          const moving = playing && active && (soundingSections?.[id] ?? true);
           return (
             <g
               key={id}

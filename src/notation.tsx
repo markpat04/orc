@@ -28,7 +28,7 @@ function pitchXML(midi: number): string {
   return `<pitch><step>${steps[index]}</step>${alter}<octave>${Math.floor(pitch / 12) - 1}</octave></pitch>`;
 }
 
-function noteXML(ticks: number, midi?: number): string {
+function noteXML(ticks: number, midi?: number, chord = false): string {
   const types: Record<number, string> = {
     1: "16th",
     2: "eighth",
@@ -40,10 +40,15 @@ function noteXML(ticks: number, midi?: number): string {
   };
   const type = types[ticks];
   const dot = ticks === 6 || ticks === 12 ? "<dot/>" : "";
-  return `<note>${midi === undefined ? "<rest/>" : pitchXML(midi)}<duration>${ticks}</duration>${type ? `<type>${type}</type>${dot}` : ""}</note>`;
+  return `<note>${chord && midi !== undefined ? "<chord/>" : ""}${midi === undefined ? "<rest/>" : pitchXML(midi)}<duration>${ticks}</duration>${type ? `<type>${type}</type>${dot}` : ""}</note>`;
 }
 
-/** Sound durations include articulation gaps; notation uses their nearest nominal note value. */
+/**
+ * Quantizes onsets to sixteenths and audio gates to nominal notation values.
+ * Simultaneous pitches form a single-onset chord with the shortest quantized
+ * duration, bounded by the next onset/bar. Audio keeps its original durations;
+ * this single-voice display does not invent independent voices or cross-bar ties.
+ */
 export function pieceToMusicXML(piece: Piece): string {
   const divisions = 4;
   const barTicks = piece.beatsPerBar * divisions;
@@ -65,29 +70,36 @@ export function pieceToMusicXML(piece: Piece): string {
       const inBar = notes.filter(
         (n) => n.beat >= start && n.beat < start + piece.beatsPerBar,
       );
+      const groups = new Map<number, typeof inBar>();
+      for (const note of inBar) {
+        const onset = Math.min(
+          barTicks - 1,
+          Math.max(0, Math.round((note.beat - start) * divisions)),
+        );
+        const group = groups.get(onset);
+        if (group) group.push(note);
+        else groups.set(onset, [note]);
+      }
+      const onsets = [...groups.keys()].sort((a, b) => a - b);
       let cursor = 0;
       let body = "";
-      inBar.forEach((note, index) => {
-        const onset = Math.round((note.beat - start) * divisions);
-        if (onset < cursor) return;
+      onsets.forEach((onset, index) => {
+        const group = groups.get(onset)!;
         if (onset > cursor) body += noteXML(onset - cursor);
-        const next = inBar[index + 1];
-        const available = Math.max(
-          1,
-          (next ? Math.round((next.beat - start) * divisions) : barTicks) -
-            onset,
-        );
-        const nominal = nominalDurations.reduce((best, value) =>
-          Math.abs(value - note.duration) < Math.abs(best - note.duration)
-            ? value
-            : best,
-        );
-        const duration = Math.min(
-          available,
-          Math.max(1, Math.round(nominal * divisions)),
-          barTicks - onset,
-        );
-        if (duration > 0) body += noteXML(duration, note.midi);
+        const available = (onsets[index + 1] ?? barTicks) - onset;
+        const nominalTicks = group.map((note) => {
+          const nominal = nominalDurations.reduce((best, value) =>
+            Math.abs(value - note.duration) < Math.abs(best - note.duration)
+              ? value
+              : best,
+          );
+          return Math.max(1, Math.round(nominal * divisions));
+        });
+        const duration = Math.min(available, ...nominalTicks, barTicks - onset);
+        if (duration > 0)
+          group.forEach((note, chordIndex) => {
+            body += noteXML(duration, note.midi, chordIndex > 0);
+          });
         cursor = onset + duration;
       });
       if (cursor < barTicks) body += noteXML(barTicks - cursor);

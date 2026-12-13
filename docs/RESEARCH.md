@@ -1,5 +1,7 @@
 # Research and implementation decisions
 
+**Revision:** The user subsequently requested actual upstream code reuse. The earlier independent-only implementation choice below is historical. See UPSTREAM_MIGRATION.md, NOTICE and REMIX_USER_GUIDE.th.md for the implemented Apache-2.0 port, original score and separate Study mode.
+
 Reviewed 2026-12-13 (Asia/Bangkok). This is a source-backed engineering selection, not a claim to have identified a universal state-of-the-art winner. Paper benchmark accuracy, native GPU throughput, browser throughput and gesture-to-sound latency are different measurements.
 
 ## Reference application

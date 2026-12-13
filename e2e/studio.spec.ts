@@ -153,6 +153,7 @@ test("denied camera, modal keyboard access, and small screen recovery", async ({
 
 test("desktop visual and settings", async ({ page }) => {
   await page.goto("/");
+  await page.getByLabel("Interaction mode").selectOption("study");
   await expect(page.locator(".notation-panel svg").first()).toBeVisible();
   await page.getByRole("button", { name: "Arrange ensemble" }).click();
   await page.getByLabel("Conducting hand").selectOption("left");
