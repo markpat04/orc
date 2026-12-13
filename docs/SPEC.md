@@ -23,21 +23,21 @@ Manual/pointer/keyboard mode is an explicit alternative, never silently represen
 
 ## Functional acceptance
 
-| ID | Requirement | Acceptance evidence |
-| --- | --- | --- |
-| F01 | Runnable static client | Documented install/dev/build commands; production build opens without a backend |
-| F02 | Real camera path | MediaPipe landmarks from actual video; errors shown; all tracks released when camera turns off |
-| F03 | Predictable rules | Documented gesture semantics, calibration and handedness; debouncing; uncertain input does not generate arbitrary commands |
-| F04 | Audible ensemble | At least violin, viola, cello and double bass independently audible from a built-in score; no sound before user enables audio |
-| F05 | Transport | Play/pause/reset, visible bar/beat, tempo and dynamics changes; no duplicate transports on repeated clicks |
-| F06 | Section controls | Mute/solo/level changes affect sound and stage state consistently |
-| F07 | Stage layout | At least preset arrangements; displayed positions and cue targets share the same mapping |
-| F08 | Animated stage | Procedural actors or section graphics react to actual transport activity; no requirement for Blender characters |
-| F09 | Score | Visible musical position synchronized to transport; built-in score data has stable IDs and section mapping |
-| F10 | Review | Local event/tempo summary; clearly state whether data survives reload; no video recording/upload by default |
-| F11 | Recovery | Denied camera, unsupported inference backend, lost hands, hidden tab and suspended audio have defined outcomes |
-| F12 | Accessibility | Named controls, keyboard access, visible focus, responsive layout and reduced-motion support |
-| F13 | Open source | License, attribution, contributor/run instructions, issue templates, CI, review notes and no secrets |
+| ID  | Requirement            | Acceptance evidence                                                                                                           |
+| --- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| F01 | Runnable static client | Documented install/dev/build commands; production build opens without a backend                                               |
+| F02 | Real camera path       | MediaPipe landmarks from actual video; errors shown; all tracks released when camera turns off                                |
+| F03 | Predictable rules      | Documented gesture semantics, calibration and handedness; debouncing; uncertain input does not generate arbitrary commands    |
+| F04 | Audible ensemble       | At least violin, viola, cello and double bass independently audible from a built-in score; no sound before user enables audio |
+| F05 | Transport              | Play/pause/reset, visible bar/beat, tempo and dynamics changes; no duplicate transports on repeated clicks                    |
+| F06 | Section controls       | Mute/solo/level changes affect sound and stage state consistently                                                             |
+| F07 | Stage layout           | At least preset arrangements; displayed positions and cue targets share the same mapping                                      |
+| F08 | Animated stage         | Procedural actors or section graphics react to actual transport activity; no requirement for Blender characters               |
+| F09 | Score                  | Visible musical position synchronized to transport; built-in score data has stable IDs and section mapping                    |
+| F10 | Review                 | Local event/tempo summary; clearly state whether data survives reload; no video recording/upload by default                   |
+| F11 | Recovery               | Denied camera, unsupported inference backend, lost hands, hidden tab and suspended audio have defined outcomes                |
+| F12 | Accessibility          | Named controls, keyboard access, visible focus, responsive layout and reduced-motion support                                  |
+| F13 | Open source            | License, attribution, contributor/run instructions, issue templates, CI, review notes and no secrets                          |
 
 ## Gesture contract
 

@@ -1,0 +1,109 @@
+{
+  "base": "http://127.0.0.1:4173",
+  "browser": "160.0.8195.19",
+  "durationMs": 62425,
+  "widths": [
+    {
+      "width": 1440,
+      "scrollWidth": 1440,
+      "overflow": false
+    },
+    {
+      "width": 1024,
+      "scrollWidth": 1024,
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "scrollWidth": 768,
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "scrollWidth": 390,
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "scrollWidth": 320,
+      "overflow": false
+    }
+  ],
+  "readings": [
+    {
+      "peak": 0.28352606296539307,
+      "svgCount": 27,
+      "heapBytes": 20500000,
+      "playing": true
+    },
+    {
+      "peak": 0.21042130887508392,
+      "svgCount": 27,
+      "heapBytes": 20500000,
+      "playing": true
+    },
+    {
+      "peak": 0.24466197192668915,
+      "svgCount": 27,
+      "heapBytes": 20500000,
+      "playing": true
+    },
+    {
+      "peak": 0.2571418583393097,
+      "svgCount": 27,
+      "heapBytes": 20500000,
+      "playing": true
+    },
+    {
+      "peak": 0.23001864552497864,
+      "svgCount": 27,
+      "heapBytes": 20500000,
+      "playing": true
+    },
+    {
+      "peak": 0.06558234989643097,
+      "svgCount": 27,
+      "heapBytes": 20500000,
+      "playing": true
+    },
+    {
+      "peak": 0.2752530574798584,
+      "svgCount": 27,
+      "heapBytes": 20500000,
+      "playing": true
+    },
+    {
+      "peak": 0.21147862076759338,
+      "svgCount": 27,
+      "heapBytes": 20500000,
+      "playing": true
+    },
+    {
+      "peak": 0.10756611824035645,
+      "svgCount": 27,
+      "heapBytes": 20500000,
+      "playing": true
+    },
+    {
+      "peak": 0.2413480579853058,
+      "svgCount": 27,
+      "heapBytes": 20500000,
+      "playing": true
+    },
+    {
+      "peak": 0.22839635610580444,
+      "svgCount": 27,
+      "heapBytes": 20500000,
+      "playing": true
+    },
+    {
+      "peak": 0.11445806920528412,
+      "svgCount": 27,
+      "heapBytes": 20500000,
+      "playing": true
+    }
+  ],
+  "afterPausePeak": 0,
+  "errors": [],
+  "caveat": "Headless Chromium manual audio playback; no physical hands, microphone, end-to-end motion latency, or listening validation."
+}

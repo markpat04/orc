@@ -26,4 +26,4 @@ Pending external validation: real physical webcam with varied users/lighting, wi
 
 ## Continuous playback / responsive check
 
-The `scripts/verify-browser.mjs` report is recorded after its final stable-production run. Generated screenshots and machine-readable measurements live in ignored `output/playwright/`. Do not infer physical-camera accuracy from this report.
+Stable production playback ran for 62.425 seconds, with 12 samples showing active playback and nonzero audio output. Output peak after pause/reverb decay was 0. No page errors occurred. Widths 1440, 1024, 768, 390 and 320 had no horizontal document overflow. The coarse Chromium heap estimate stayed at 20.5 MB across samples; this is not a leak proof or long-duration profile. Machine-readable evidence is in `browser-verification.json`; screenshots are generated under ignored `output/playwright/`. Do not infer physical-camera accuracy from this report.

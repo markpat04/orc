@@ -4,14 +4,14 @@ Reviewed 2026-12-13. This review covers source and specification consistency, no
 
 ## Findings and disposition
 
-| Severity | Finding | Disposition |
-| --- | --- | --- |
-| High | Switching from studio to review unmounts the video/canvas while CameraTracker retains the old video element. Returning can show a blank preview with camera state still on. | Reported to integration owner: stop camera before leaving studio or preserve the same mounted video element. Requires regression coverage. |
-| Medium | Space on a selectable SVG section bubbles to the application-wide playback shortcut because only native input/button targets are excluded. | Reported: respect defaultPrevented and interactive ancestors, so section selection cannot unexpectedly start sound. |
-| Medium | Stage German-inspired ordering originally disagreed with the cue remapping in App. | Fixed in Stage: violin, cello, viola, bass from left to right. Bass stays behind the right-side strings. This is a four-section learning arrangement, not a complete traditional German orchestra. |
-| Medium | Modal autoFocus alone does not trap focus, and the document key handler ignores dialog Escape. | Reported: add focus containment, Escape dismissal and focus restoration. |
-| Low | Event notebook/export was called replay in planning, but source currently provides a descriptive event history and JSON report. | Clarify delivery wording; no recorded video, deterministic sound replay or persistent history should be claimed. |
-| Low | Small-viewBox section labels shrink substantially on phones. | Increased mobile SVG label sizing. Full text remains available through button names and the mixer. Screenshot validation remains necessary. |
+| Severity | Finding                                                                                                                                                                     | Disposition                                                                                                                                                                                        |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| High     | Switching from studio to review unmounts the video/canvas while CameraTracker retains the old video element. Returning can show a blank preview with camera state still on. | Reported to integration owner: stop camera before leaving studio or preserve the same mounted video element. Requires regression coverage.                                                         |
+| Medium   | Space on a selectable SVG section bubbles to the application-wide playback shortcut because only native input/button targets are excluded.                                  | Reported: respect defaultPrevented and interactive ancestors, so section selection cannot unexpectedly start sound.                                                                                |
+| Medium   | Stage German-inspired ordering originally disagreed with the cue remapping in App.                                                                                          | Fixed in Stage: violin, cello, viola, bass from left to right. Bass stays behind the right-side strings. This is a four-section learning arrangement, not a complete traditional German orchestra. |
+| Medium   | Modal autoFocus alone does not trap focus, and the document key handler ignores dialog Escape.                                                                              | Reported: add focus containment, Escape dismissal and focus restoration.                                                                                                                           |
+| Low      | Event notebook/export was called replay in planning, but source currently provides a descriptive event history and JSON report.                                             | Clarify delivery wording; no recorded video, deterministic sound replay or persistent history should be claimed.                                                                                   |
+| Low      | Small-viewBox section labels shrink substantially on phones.                                                                                                                | Increased mobile SVG label sizing. Full text remains available through button names and the mixer. Screenshot validation remains necessary.                                                        |
 
 ## Positive checks from source
 
@@ -32,3 +32,7 @@ Reviewed 2026-12-13. This review covers source and specification consistency, no
 - Distinguish fake-camera tests from actual physical webcam/hand detection. Synthetic frames alone cannot establish gesture accuracy.
 - Real audible output, end-to-end motion latency and extended rehearsal require named hardware and recorded measurements. Do not turn target FPS/latency into measured claims.
 - The gesture engine does not phase-lock every musical beat to the user's hand or validate a full 4/4 trajectory. It estimates tempo from down/up movement within the documented app vocabulary. State that limitation in release notes.
+
+## Final disposition
+
+All source findings above were corrected before the release commit: navigation stops camera resources, keyboard events respect interactive targets, modal focus is trapped/restored, async camera starts and calibration cancel safely, and transport applies bounded phase correction. Physical-user/teacher validation remains tracked in issue #8. See VALIDATION.md for actual test evidence.

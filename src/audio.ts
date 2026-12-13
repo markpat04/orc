@@ -8,10 +8,26 @@ interface Voice {
   stopped: boolean;
 }
 
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+const clamp = (value: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, value));
 
-const TIMBRES: Record<string, { attack: number; release: number; cutoff: number; level: number; detune: number }> = {
-  violin: { attack: 0.045, release: 0.17, cutoff: 5800, level: 0.19, detune: 5 },
+const TIMBRES: Record<
+  string,
+  {
+    attack: number;
+    release: number;
+    cutoff: number;
+    level: number;
+    detune: number;
+  }
+> = {
+  violin: {
+    attack: 0.045,
+    release: 0.17,
+    cutoff: 5800,
+    level: 0.19,
+    detune: 5,
+  },
   viola: { attack: 0.065, release: 0.2, cutoff: 3900, level: 0.17, detune: 4 },
   cello: { attack: 0.085, release: 0.25, cutoff: 2600, level: 0.21, detune: 3 },
   bass: { attack: 0.06, release: 0.2, cutoff: 1350, level: 0.24, detune: 2 },
@@ -37,7 +53,7 @@ export class OrchestraAudio {
   }
 
   async init(): Promise<void> {
-    if (this.context?.state === 'running') return;
+    if (this.context?.state === "running") return;
     if (this.initializing) return this.initializing;
     const generation = this.generation;
     const operation = this.initialize(generation);
@@ -50,8 +66,8 @@ export class OrchestraAudio {
   }
 
   private async initialize(generation: number): Promise<void> {
-    if (!this.context || this.context.state === 'closed') {
-      const context = new AudioContext({ latencyHint: 'interactive' });
+    if (!this.context || this.context.state === "closed") {
+      const context = new AudioContext({ latencyHint: "interactive" });
       this.context = context;
       const input = context.createGain();
       input.gain.value = 0.48 * this.expression;
@@ -65,11 +81,11 @@ export class OrchestraAudio {
       const saturator = context.createWaveShaper();
       const curve = new Float32Array(4096);
       for (let i = 0; i < curve.length; i++) {
-        const value = i / (curve.length - 1) * 2 - 1;
+        const value = (i / (curve.length - 1)) * 2 - 1;
         curve[i] = Math.tanh(value);
       }
       saturator.curve = curve;
-      saturator.oversample = '2x';
+      saturator.oversample = "2x";
       const master = context.createGain();
       master.gain.value = this.volume;
       this.master = master;
@@ -107,10 +123,20 @@ export class OrchestraAudio {
   }
 
   /** Duration is seconds. Call after init() completes in a user interaction. */
-  playNote(midi: number, duration: number, section: string, velocity = 0.7, delaySeconds = 0): void {
+  playNote(
+    midi: number,
+    duration: number,
+    section: string,
+    velocity = 0.7,
+    delaySeconds = 0,
+  ): void {
     const context = this.context;
-    if (!context || context.state !== 'running' || !this.input) return;
-    if (![midi, duration, velocity, delaySeconds].every(Number.isFinite) || duration <= 0) return;
+    if (!context || context.state !== "running" || !this.input) return;
+    if (
+      ![midi, duration, velocity, delaySeconds].every(Number.isFinite) ||
+      duration <= 0
+    )
+      return;
     const timbre = TIMBRES[section] ?? TIMBRES.violin;
     const actualNow = context.currentTime;
     const now = actualNow + clamp(delaySeconds, 0, 2);
@@ -126,33 +152,49 @@ export class OrchestraAudio {
     const noteDuration = clamp(duration, 0.035, 16);
     const frequency = 440 * 2 ** ((clamp(midi, 21, 108) - 69) / 12);
     const filter = context.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(timbre.cutoff * (0.55 + clamp(velocity, 0, 1) * 0.45), now);
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(
+      timbre.cutoff * (0.55 + clamp(velocity, 0, 1) * 0.45),
+      now,
+    );
     filter.Q.value = 0.45;
     const envelope = context.createGain();
     const attack = Math.min(timbre.attack, noteDuration * 0.3);
     const peak = timbre.level * clamp(velocity, 0, 1);
     envelope.gain.setValueAtTime(0, now);
     envelope.gain.linearRampToValueAtTime(peak, now + attack);
-    envelope.gain.linearRampToValueAtTime(peak * 0.78, now + Math.min(attack + 0.09, noteDuration));
+    envelope.gain.linearRampToValueAtTime(
+      peak * 0.78,
+      now + Math.min(attack + 0.09, noteDuration),
+    );
     envelope.gain.setValueAtTime(peak * 0.78, now + noteDuration);
-    envelope.gain.exponentialRampToValueAtTime(0.0001, now + noteDuration + timbre.release);
+    envelope.gain.exponentialRampToValueAtTime(
+      0.0001,
+      now + noteDuration + timbre.release,
+    );
     filter.connect(envelope);
     envelope.connect(this.input);
     const oscillators = [-timbre.detune, timbre.detune].map((detune) => {
       const oscillator = context.createOscillator();
-      oscillator.type = 'sawtooth';
+      oscillator.type = "sawtooth";
       oscillator.frequency.value = frequency;
       oscillator.detune.value = detune;
       oscillator.connect(filter);
       return oscillator;
     });
     const body = context.createOscillator();
-    body.type = 'triangle';
+    body.type = "triangle";
     body.frequency.value = frequency;
     body.connect(filter);
     oscillators.push(body);
-    const voice: Voice = { section, oscillators, envelope, filter, end: now + noteDuration + timbre.release + 0.025, stopped: false };
+    const voice: Voice = {
+      section,
+      oscillators,
+      envelope,
+      filter,
+      end: now + noteDuration + timbre.release + 0.025,
+      stopped: false,
+    };
     this.voices.add(voice);
     let ended = 0;
     for (const oscillator of oscillators) {
@@ -168,19 +210,30 @@ export class OrchestraAudio {
   setVolume(value: number): void {
     if (!Number.isFinite(value)) return;
     this.volume = clamp(value, 0, 1);
-    if (this.master && this.context) this.master.gain.setTargetAtTime(this.volume, this.context.currentTime, 0.025);
+    if (this.master && this.context)
+      this.master.gain.setTargetAtTime(
+        this.volume,
+        this.context.currentTime,
+        0.025,
+      );
   }
 
   /** Live dynamics, separate from the user's master volume. Also affects sustained voices. */
   setExpression(value: number): void {
     if (!Number.isFinite(value)) return;
     this.expression = clamp(value, 0, 1);
-    if (this.input && this.context) this.input.gain.setTargetAtTime(0.48 * this.expression, this.context.currentTime, 0.045);
+    if (this.input && this.context)
+      this.input.gain.setTargetAtTime(
+        0.48 * this.expression,
+        this.context.currentTime,
+        0.045,
+      );
   }
 
   stop(): void {
     if (!this.context) return;
-    for (const voice of this.voices) this.fadeVoice(voice, this.context.currentTime);
+    for (const voice of this.voices)
+      this.fadeVoice(voice, this.context.currentTime);
     this.voices.clear();
   }
 
@@ -217,6 +270,7 @@ export class OrchestraAudio {
     this.input = null;
     this.meter = null;
     this.initializing = null;
-    if (context && context.state !== 'closed') void context.close().catch(() => undefined);
+    if (context && context.state !== "closed")
+      void context.close().catch(() => undefined);
   }
 }
