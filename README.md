@@ -2,6 +2,8 @@
 
 An open-source, local-first orchestra rehearsal studio. Conduct with your webcam, shape tempo and dynamics, and review your practice. No account, database, or video upload.
 
+![ORC rehearsal studio](docs/images/studio.png)
+
 ## Development
 
 ```sh

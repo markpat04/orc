@@ -1,0 +1,130 @@
+.orc-stage {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #142b27;
+}
+.orc-stage-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.orc-stage-kicker {
+  fill: #b7c4b0;
+  font:
+    500 10px "Inter",
+    system-ui,
+    sans-serif;
+  letter-spacing: 3px;
+}
+.orc-stage-status {
+  fill: #adbea9;
+  font:
+    500 9px "Inter",
+    system-ui,
+    sans-serif;
+  letter-spacing: 1.4px;
+}
+.orc-section {
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.orc-section-halo {
+  transition: opacity 220ms ease;
+}
+.orc-section:hover .orc-section-halo {
+  opacity: 0.16;
+}
+.orc-section-focus {
+  opacity: 0;
+  transition: opacity 160ms ease;
+  pointer-events: none;
+}
+.orc-section:focus-visible .orc-section-focus {
+  opacity: 1;
+}
+.orc-section.is-selected .orc-section-focus {
+  opacity: 0.45;
+  stroke-dasharray: none;
+}
+.orc-section:focus-visible.is-selected .orc-section-focus {
+  opacity: 1;
+  stroke-width: 2;
+}
+.orc-players {
+  transition: opacity 220ms ease;
+  pointer-events: none;
+}
+.orc-bow-motion {
+  transition: transform 180ms ease-in-out;
+  transform-box: view-box;
+}
+.orc-section-name {
+  font:
+    500 14px Georgia,
+    "Times New Roman",
+    serif;
+  letter-spacing: 0.3px;
+}
+.orc-section-meta {
+  fill: #8ea492;
+  font:
+    500 7px "Inter",
+    system-ui,
+    sans-serif;
+  letter-spacing: 1.6px;
+}
+.orc-section-label {
+  pointer-events: none;
+}
+.orc-stage-you {
+  fill: #a9bba2;
+  font:
+    500 8px "Inter",
+    system-ui,
+    sans-serif;
+  letter-spacing: 2px;
+}
+.orc-stage-footnote {
+  fill: #799782;
+  font:
+    500 7px "Inter",
+    system-ui,
+    sans-serif;
+  letter-spacing: 1.3px;
+}
+@media (max-width: 600px) {
+  .orc-stage {
+    border-radius: 10px;
+  }
+  .orc-stage-kicker {
+    font-size: 12px;
+  }
+  .orc-section-name {
+    font-size: 26px;
+  }
+  .orc-section-meta {
+    font-size: 12px;
+    letter-spacing: 0.8px;
+  }
+  .orc-stage-status {
+    font-size: 10px;
+  }
+  .orc-stage-footnote {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .orc-bow-motion {
+    transform: none;
+  }
+  .orc-section-halo,
+  .orc-section-focus,
+  .orc-players {
+    transition: none;
+  }
+}
