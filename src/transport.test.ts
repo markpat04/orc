@@ -19,7 +19,14 @@ const piece: Piece = {
 };
 
 function setup() {
-  const audio = { currentTime: 10, playNote: vi.fn(), stop: vi.fn() };
+  const audio = {
+    currentTime: 10,
+    playNote: vi.fn(),
+    stop: vi.fn(),
+    hold: vi.fn(),
+    resumeHeld: vi.fn(),
+    retimeActive: vi.fn(),
+  };
   const notify = vi.fn();
   const transport = new Transport(
     audio as unknown as OrchestraAudio,
@@ -68,6 +75,7 @@ describe("audio clock transport", () => {
     tickAt(10.54);
     expect(transport.state.beat).toBeCloseTo(1);
     transport.setTempo(60);
+    expect(audio.retimeActive).toHaveBeenCalledWith(2);
     tickAt(10.79);
     expect(transport.state.beat).toBeCloseTo(1.25);
     transport.pause();
@@ -165,5 +173,75 @@ describe("audio clock transport", () => {
     audio.currentTime = 20;
     transport.syncBeat();
     expect(transport.state.beat).toBe(0);
+  });
+
+  it("freezes the musical position while sustaining and resumes with the changed tempo", () => {
+    const { audio, transport, tickAt } = setup();
+    transport.start();
+    tickAt(10.29);
+    transport.hold();
+    expect(transport.state).toMatchObject({ held: true, playing: false });
+    expect(transport.state.beat).toBeCloseTo(0.5);
+    expect(audio.hold).toHaveBeenCalledOnce();
+    expect(audio.stop).not.toHaveBeenCalled();
+    tickAt(20);
+    expect(transport.state.beat).toBeCloseTo(0.5);
+    expect(vi.getTimerCount()).toBe(0);
+    transport.setTempo(60);
+    transport.syncBeat();
+    transport.hold();
+    tickAt(30);
+    expect(transport.state.beat).toBeCloseTo(0.5);
+    expect(transport.state.held).toBe(true);
+    expect(audio.retimeActive).not.toHaveBeenCalled();
+    transport.resume();
+    expect(audio.resumeHeld).toHaveBeenCalledWith(2);
+    expect(vi.getTimerCount()).toBe(1);
+    transport.resume();
+    expect(vi.getTimerCount()).toBe(1);
+    tickAt(30.25);
+    expect(transport.state.beat).toBeCloseTo(0.75);
+    transport.hold();
+    transport.stop();
+    expect(transport.state).toMatchObject({
+      held: false,
+      playing: false,
+      beat: 0,
+    });
+    expect(audio.stop).toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("makes explicit staccato and legato selections affect upcoming section notes", () => {
+    const { audio, transport } = setup();
+    transport.setArticulation("violin", "staccato");
+    transport.start();
+    expect(audio.playNote.mock.calls[0][1]).toBeCloseTo(0.18);
+    expect(audio.playNote.mock.calls[0][5]).toBe("staccato");
+    transport.stop();
+    audio.playNote.mockClear();
+    transport.setArticulation("violin", "legato");
+    transport.start();
+    expect(audio.playNote.mock.calls[0][1]).toBeCloseTo(0.432);
+    transport.dispose();
+  });
+
+  it("rejects invalid study timing and ignores invalid note durations", () => {
+    const { audio, transport } = setup();
+    expect(() => transport.setPiece({ ...piece, totalBeats: 0 })).toThrow(
+      RangeError,
+    );
+    expect(transport.piece).toBe(piece);
+    transport.setPiece({
+      ...piece,
+      notes: [
+        { beat: 0, midi: 60, duration: -1, section: "violin" },
+        { beat: 0, midi: 60, duration: Number.NaN, section: "violin" },
+        { beat: 0, midi: 60, duration: 1, section: "violin" },
+      ],
+    });
+    transport.start();
+    expect(audio.playNote).toHaveBeenCalledOnce();
+    transport.dispose();
   });
 });

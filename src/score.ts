@@ -1,3 +1,5 @@
+import { UPSTREAM_PIECE } from "./upstream/semi-conductor/song";
+
 export type SectionId = "violin" | "viola" | "cello" | "bass";
 
 export interface ScoreNote {
@@ -23,33 +25,49 @@ function arrange(
   bpm: number,
   melody: number[][],
   roots: number[],
+  beatsPerBar = 4,
 ): Piece {
   const notes: ScoreNote[] = [];
   melody.forEach((bar, measure) => {
-    const beat = measure * 4;
+    const beat = measure * beatsPerBar;
     const root = roots[measure % roots.length];
     bar.forEach((midi, index) => {
       if (midi > 0)
         notes.push({
           midi,
-          beat: beat + (index * 4) / bar.length,
-          duration: (4 / bar.length) * 0.88,
+          beat: beat + (index * beatsPerBar) / bar.length,
+          duration: (beatsPerBar / bar.length) * 0.88,
           section: "violin",
         });
     });
-    notes.push({ midi: root + 19, beat, duration: 1.85, section: "viola" });
     notes.push({
       midi: root + 19,
-      beat: beat + 2,
-      duration: 1.85,
+      beat,
+      duration: beatsPerBar / 2 - 0.15,
       section: "viola",
     });
-    notes.push({ midi: root + 12, beat, duration: 3.8, section: "cello" });
-    notes.push({ midi: root, beat, duration: 1.8, section: "bass" });
+    notes.push({
+      midi: root + 19,
+      beat: beat + beatsPerBar / 2,
+      duration: beatsPerBar / 2 - 0.15,
+      section: "viola",
+    });
+    notes.push({
+      midi: root + 12,
+      beat,
+      duration: beatsPerBar - 0.2,
+      section: "cello",
+    });
+    notes.push({
+      midi: root,
+      beat,
+      duration: beatsPerBar / 2 - 0.2,
+      section: "bass",
+    });
     notes.push({
       midi: root + 7,
-      beat: beat + 2,
-      duration: 1.8,
+      beat: beat + beatsPerBar / 2,
+      duration: beatsPerBar / 2 - 0.2,
       section: "bass",
     });
   });
@@ -58,8 +76,8 @@ function arrange(
     title,
     composer: "Original study · ORC · CC0",
     bpm,
-    beatsPerBar: 4,
-    totalBeats: melody.length * 4,
+    beatsPerBar,
+    totalBeats: melody.length * beatsPerBar,
     notes: notes.sort((a, b) => a.beat - b.beat),
   };
 }
@@ -114,4 +132,39 @@ export const PIECES: Piece[] = [
     ],
     [36, 43, 41, 43, 36, 41, 43, 36],
   ),
+  arrange(
+    "waltz-study",
+    "Three in Motion",
+    96,
+    [
+      [72, 76, 79],
+      [77, 76, 74],
+      [69, 72, 77],
+      [74, 71, 67],
+      [72, 76, 79],
+      [81, 79, 77],
+      [74, 71, 67],
+      [72],
+    ],
+    [36, 43, 41, 43, 36, 41, 43, 36],
+    3,
+  ),
+  arrange(
+    "duple-study",
+    "Two Together",
+    104,
+    [
+      [67, 71],
+      [74, 72],
+      [69, 72],
+      [71, 69],
+      [67, 74],
+      [76, 72],
+      [69, 66],
+      [67],
+    ],
+    [43, 43, 48, 38, 43, 48, 38, 43],
+    2,
+  ),
+  UPSTREAM_PIECE,
 ];

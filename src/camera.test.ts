@@ -138,18 +138,29 @@ describe("camera resource ownership", () => {
     await flush();
     const left = [{ x: 0.8, y: 0.4 }];
     const right = [{ x: 0.2, y: 0.4 }];
+    const bodyLandmarks = Array.from({ length: 33 }, () => ({
+      x: 0.5,
+      y: 0.5,
+      visibility: 0.9,
+    }));
     worker.emit({
       type: "result",
       time: 123,
       landmarks: [left, right],
       handedness: [[{ categoryName: "Left" }], [{ categoryName: "Right" }]],
       inferenceMs: 10,
+      bodyLandmarks,
+      bodyLandmarksTime: 120,
+      bodyWrists: { left: { x: 0.8, y: 0.4 }, right: { x: 0.2, y: 0.4 } },
     });
     expect(app.result.mock.calls[0][0].frame).toEqual({
       time: 123,
       left,
       right,
     });
+    expect(app.result.mock.calls[0][0].bodyLandmarks).toEqual(bodyLandmarks);
+    expect(app.result.mock.calls[0][0].bodyLandmarksTime).toBe(120);
+    expect(app.result.mock.calls[0][0].hands).toEqual([left, right]);
     worker.onerror?.();
     expect(app.track.stop).toHaveBeenCalledTimes(1);
     expect(worker.terminate).toHaveBeenCalledTimes(1);

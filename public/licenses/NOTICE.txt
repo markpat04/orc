@@ -1,0 +1,22 @@
+ORC includes a modified TypeScript port of portions of Semi-Conductor.
+Copyright 2019 Google LLC. Licensed under Apache License, Version 2.0.
+Upstream: https://github.com/googlecreativelab/semi-conductor
+Commit: c8cb1a3bb29b045c7a9e1140d6b347b0e36b7d36
+
+Modified 2026 by ORC contributors: typed pure controllers, MediaPipe adapter,
+instance-local state, deterministic timestamp sampling, validated inputs,
+explicit boundary handling, local audio integration and modern React UI.
+
+Original license: third_party/semi-conductor/LICENSE
+Runtime distribution: public/licenses/semi-conductor-LICENSE.txt
+ORC-authored code remains MIT unless a file carries another license notice.
+
+ORC is not affiliated with or endorsed by Google. The upstream production
+instrument recordings are not included. The original interactive mappings
+are an expressive experiment, not a validated professional conducting method.
+
+The modern Canvas stage additionally adapts the original static/textures/spritesheet.png,
+spritesheet.json and src/assets/gui-instruments.js from the pinned upstream source.
+Modifications include TypeScript placement types, Canvas2D drawing, responsive scaling,
+reduced-motion behavior and camera-derived skeleton overlay. See public/upstream/
+semi-conductor/ATTRIBUTION.md and LICENSE.

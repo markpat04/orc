@@ -77,3 +77,7 @@ Keep actor state in musical terms: idle, prepare, attack, sustain, release, arti
 3. Browser integration: permission denial, simulated landmarks, all controls, viewport sizes and cleanup.
 4. Real equipment: physical webcam, actual hands, audible output and extended rehearsal. Mark this pending if unavailable.
 5. Independent code review before opening the implementation PR; repeat after material corrections.
+
+## Upstream modernization revision
+
+MediaPipe wrist frames now feed either SemiConductorController (the default typed Apache-2.0 port) or TrainingEngine (bounded pedagogical observations). Source-ported radial-speed control emits start/stop and continuous tempo/expression, not beat events. Study beat observations drive bounded pulse correction. Transport uses an event cursor for arbitrary onsets/chords; manual hold sustains voices while score time freezes. Source MIDI arrangement keeps all701 events mapped into four section buses. SVG activity reads the same score position and articulation windows. See UPSTREAM_MIGRATION.md for exact provenance and departures.
