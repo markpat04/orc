@@ -1,3 +1,4 @@
+import { hasHardwareRenderer } from "./vision-device";
 import { HandLandmarker, PoseLandmarker } from "@mediapipe/tasks-vision";
 import {
   BodyInferenceCadence,
@@ -47,14 +48,31 @@ self.onmessage = async (event: MessageEvent) => {
         minHandPresenceConfidence: 0.6,
         minTrackingConfidence: 0.6,
       };
-      let delegate = "GPU";
+      let preferred: "GPU" | "CPU" = "CPU";
+      try {
+        const probe = new OffscreenCanvas(1, 1).getContext("webgl2");
+        const extension = probe?.getExtension("WEBGL_debug_renderer_info");
+        if (
+          probe &&
+          extension &&
+          hasHardwareRenderer(
+            String(probe.getParameter(extension.UNMASKED_RENDERER_WEBGL)),
+          )
+        )
+          preferred = "GPU";
+        probe?.getExtension("WEBGL_lose_context")?.loseContext();
+      } catch {
+        /* The CPU delegate remains available without WebGL. */
+      }
+      let delegate: "GPU" | "CPU" = preferred;
       try {
         restoreFactory();
         detector = await HandLandmarker.createFromOptions(files, {
           ...options,
-          baseOptions: { ...options.baseOptions, delegate: "GPU" },
+          baseOptions: { ...options.baseOptions, delegate: preferred },
         });
-      } catch {
+      } catch (error) {
+        if (preferred === "CPU") throw error;
         delegate = "CPU";
         restoreFactory();
         detector = await HandLandmarker.createFromOptions(files, {
@@ -64,7 +82,7 @@ self.onmessage = async (event: MessageEvent) => {
       }
       const poseOptions = {
         baseOptions: {
-          modelAssetPath: `${message.base}vision/pose_landmarker_lite.task`,
+          modelAssetPath: `${message.base}vision/pose_landmarker_full.task`,
         },
         runningMode: "VIDEO" as const,
         numPoses: 1,
@@ -83,12 +101,17 @@ self.onmessage = async (event: MessageEvent) => {
       let poseWarning: string | undefined;
       try {
         try {
-          restoreFactory();
-          poseDetector = await PoseLandmarker.createFromOptions(files, {
-            ...poseOptions,
-            baseOptions: { ...poseOptions.baseOptions, delegate: "GPU" },
-          });
-          poseDelegate = "GPU";
+          if (preferred === "CPU") {
+            poseDetector = await createPoseCpu();
+            poseDelegate = "CPU";
+          } else {
+            restoreFactory();
+            poseDetector = await PoseLandmarker.createFromOptions(files, {
+              ...poseOptions,
+              baseOptions: { ...poseOptions.baseOptions, delegate: "GPU" },
+            });
+            poseDelegate = "GPU";
+          }
         } catch {
           poseDetector = await createPoseCpu();
           poseDelegate = "CPU";

@@ -1,7 +1,10 @@
-/** Local synthesized string approximations, not sampled or recorded orchestral instruments. */
+/** Local synthesized orchestral approximations, not sampled or recorded instruments. */
+import type { SectionId } from "./instruments";
+
 interface Voice {
   section: string;
-  oscillators: OscillatorNode[];
+  oscillators: (OscillatorNode | AudioBufferSourceNode)[];
+  partialGains: GainNode[];
   envelope: GainNode;
   filter: BiquadFilterNode;
   end: number;
@@ -11,6 +14,7 @@ interface Voice {
   release: number;
   sustain: number;
   heldRemaining?: number;
+  sustainAllowed: boolean;
 }
 
 export type Articulation = "legato" | "staccato" | "neutral";
@@ -18,17 +22,27 @@ export type Articulation = "legato" | "staccato" | "neutral";
 const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value));
 
-const TIMBRES: Record<
-  string,
-  {
-    attack: number;
-    release: number;
-    cutoff: number;
-    level: number;
-    detune: number;
-  }
-> = {
+interface Timbre {
+  attack: number;
+  release: number;
+  cutoff: number;
+  level: number;
+  detune: number;
+  partials?: { type: OscillatorType; ratio: number; gain: number }[];
+  percussive?: boolean;
+  noise?: boolean;
+  pitchDrop?: boolean;
+}
+
+const TIMBRES: Record<SectionId, Timbre> = {
   violin: {
+    attack: 0.045,
+    release: 0.17,
+    cutoff: 5800,
+    level: 0.19,
+    detune: 5,
+  },
+  violin2: {
     attack: 0.045,
     release: 0.17,
     cutoff: 5800,
@@ -38,6 +52,130 @@ const TIMBRES: Record<
   viola: { attack: 0.065, release: 0.2, cutoff: 3900, level: 0.17, detune: 4 },
   cello: { attack: 0.085, release: 0.25, cutoff: 2600, level: 0.21, detune: 3 },
   bass: { attack: 0.06, release: 0.2, cutoff: 1350, level: 0.24, detune: 2 },
+  flute: {
+    attack: 0.055,
+    release: 0.12,
+    cutoff: 7000,
+    level: 0.2,
+    detune: 0,
+    partials: [
+      { type: "sine", ratio: 1, gain: 1 },
+      { type: "sine", ratio: 2, gain: 0.08 },
+    ],
+  },
+  oboe: {
+    attack: 0.035,
+    release: 0.12,
+    cutoff: 4200,
+    level: 0.13,
+    detune: 0,
+    partials: [
+      { type: "triangle", ratio: 1, gain: 1 },
+      { type: "sawtooth", ratio: 2, gain: 0.2 },
+    ],
+  },
+  clarinet: {
+    attack: 0.045,
+    release: 0.15,
+    cutoff: 3200,
+    level: 0.13,
+    detune: 0,
+    partials: [
+      { type: "square", ratio: 1, gain: 0.7 },
+      { type: "sine", ratio: 3, gain: 0.12 },
+    ],
+  },
+  bassoon: {
+    attack: 0.055,
+    release: 0.16,
+    cutoff: 2100,
+    level: 0.15,
+    detune: 0,
+    partials: [
+      { type: "triangle", ratio: 1, gain: 1 },
+      { type: "sawtooth", ratio: 1, gain: 0.28 },
+    ],
+  },
+  horn: {
+    attack: 0.095,
+    release: 0.2,
+    cutoff: 2600,
+    level: 0.15,
+    detune: 0,
+    partials: [
+      { type: "triangle", ratio: 1, gain: 1 },
+      { type: "sawtooth", ratio: 1, gain: 0.28 },
+      { type: "sine", ratio: 2, gain: 0.2 },
+    ],
+  },
+  trumpet: {
+    attack: 0.025,
+    release: 0.11,
+    cutoff: 6500,
+    level: 0.13,
+    detune: 0,
+    partials: [
+      { type: "sawtooth", ratio: 1, gain: 1 },
+      { type: "square", ratio: 1, gain: 0.12 },
+    ],
+  },
+  trombone: {
+    attack: 0.055,
+    release: 0.16,
+    cutoff: 3500,
+    level: 0.16,
+    detune: 0,
+    partials: [
+      { type: "sawtooth", ratio: 1, gain: 1 },
+      { type: "triangle", ratio: 1, gain: 0.4 },
+    ],
+  },
+  tuba: {
+    attack: 0.075,
+    release: 0.2,
+    cutoff: 1200,
+    level: 0.2,
+    detune: 0,
+    partials: [
+      { type: "sine", ratio: 1, gain: 1 },
+      { type: "triangle", ratio: 1, gain: 0.55 },
+    ],
+  },
+  timpani: {
+    attack: 0.004,
+    release: 0.4,
+    cutoff: 900,
+    level: 0.25,
+    detune: 0,
+    percussive: true,
+    pitchDrop: true,
+    partials: [
+      { type: "sine", ratio: 1, gain: 1 },
+      { type: "sine", ratio: 1.5, gain: 0.25 },
+    ],
+  },
+  percussion: {
+    attack: 0.002,
+    release: 0.12,
+    cutoff: 10000,
+    level: 0.18,
+    detune: 0,
+    percussive: true,
+    noise: true,
+  },
+  harp: {
+    attack: 0.004,
+    release: 0.5,
+    cutoff: 6500,
+    level: 0.17,
+    detune: 0,
+    percussive: true,
+    partials: [
+      { type: "sine", ratio: 1, gain: 1 },
+      { type: "sine", ratio: 2, gain: 0.3 },
+      { type: "sine", ratio: 3, gain: 0.12 },
+    ],
+  },
 };
 
 export class OrchestraAudio {
@@ -52,6 +190,7 @@ export class OrchestraAudio {
   private generation = 0;
   private sectionLevels = new Map<string, number>();
   private sectionBuses = new Map<string, GainNode>();
+  private noiseBuffer: AudioBuffer | null = null;
 
   get currentTime(): number {
     return this.context?.currentTime ?? 0;
@@ -147,7 +286,7 @@ export class OrchestraAudio {
       duration <= 0
     )
       return;
-    const timbre = TIMBRES[section] ?? TIMBRES.violin;
+    const timbre = TIMBRES[section as SectionId] ?? TIMBRES.violin;
     const actualNow = context.currentTime;
     const now = actualNow + clamp(delaySeconds, 0, 2);
     for (const voice of this.voices) {
@@ -159,7 +298,11 @@ export class OrchestraAudio {
       this.fadeVoice(oldest, actualNow);
       this.voices.delete(oldest);
     }
-    const noteDuration = clamp(duration, 0.035, 16);
+    const noteDuration = clamp(
+      timbre.noise ? Math.min(duration, 0.22) : duration,
+      0.035,
+      16,
+    );
     const frequency = 440 * 2 ** ((clamp(midi, 21, 108) - 69) / 12);
     const filter = context.createBiquadFilter();
     filter.type = "lowpass";
@@ -177,15 +320,22 @@ export class OrchestraAudio {
     const peak = timbre.level * clamp(velocity, 0, 1);
     envelope.gain.setValueAtTime(0, now);
     envelope.gain.linearRampToValueAtTime(peak, now + attack);
-    envelope.gain.linearRampToValueAtTime(
-      peak * 0.78,
-      now + Math.min(attack + 0.09, noteDuration),
-    );
-    envelope.gain.setValueAtTime(peak * 0.78, now + noteDuration);
-    envelope.gain.exponentialRampToValueAtTime(
-      0.0001,
-      now + noteDuration + release,
-    );
+    if (timbre.percussive) {
+      envelope.gain.exponentialRampToValueAtTime(
+        0.0001,
+        now + noteDuration + release,
+      );
+    } else {
+      envelope.gain.linearRampToValueAtTime(
+        peak * 0.78,
+        now + Math.min(attack + 0.09, noteDuration),
+      );
+      envelope.gain.setValueAtTime(peak * 0.78, now + noteDuration);
+      envelope.gain.exponentialRampToValueAtTime(
+        0.0001,
+        now + noteDuration + release,
+      );
+    }
     filter.connect(envelope);
     let sectionBus = this.sectionBuses.get(section);
     if (!sectionBus) {
@@ -195,19 +345,62 @@ export class OrchestraAudio {
       this.sectionBuses.set(section, sectionBus);
     }
     envelope.connect(sectionBus);
-    const oscillators = [-timbre.detune, timbre.detune].map((detune) => {
-      const oscillator = context.createOscillator();
-      oscillator.type = "sawtooth";
-      oscillator.frequency.value = frequency;
-      oscillator.detune.value = detune;
-      oscillator.connect(filter);
-      return oscillator;
-    });
-    const body = context.createOscillator();
-    body.type = "triangle";
-    body.frequency.value = frequency;
-    body.connect(filter);
-    oscillators.push(body);
+    const partialGains: GainNode[] = [];
+    const oscillators: (OscillatorNode | AudioBufferSourceNode)[] = [];
+    if (timbre.noise) {
+      if (!this.noiseBuffer) {
+        this.noiseBuffer = context.createBuffer(
+          1,
+          context.sampleRate,
+          context.sampleRate,
+        );
+        const data = this.noiseBuffer.getChannelData(0);
+        let seed = 53125;
+        for (let i = 0; i < data.length; i++) {
+          seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
+          data[i] = ((seed >>> 0) / 4294967296) * 2 - 1;
+        }
+      }
+      const noise = context.createBufferSource();
+      noise.buffer = this.noiseBuffer;
+      noise.loop = true;
+      noise.connect(filter);
+      oscillators.push(noise);
+    } else if (timbre.partials) {
+      for (const partial of timbre.partials) {
+        const oscillator = context.createOscillator();
+        oscillator.type = partial.type;
+        oscillator.frequency.setValueAtTime(
+          frequency * partial.ratio * (timbre.pitchDrop ? 1.4 : 1),
+          now,
+        );
+        if (timbre.pitchDrop)
+          oscillator.frequency.exponentialRampToValueAtTime(
+            frequency * partial.ratio,
+            now + 0.09,
+          );
+        const gain = context.createGain();
+        gain.gain.value = partial.gain;
+        oscillator.connect(gain);
+        gain.connect(filter);
+        partialGains.push(gain);
+        oscillators.push(oscillator);
+      }
+    } else {
+      for (const detune of [-timbre.detune, timbre.detune]) {
+        const oscillator = context.createOscillator();
+        oscillator.type = "sawtooth";
+        oscillator.frequency.value = frequency;
+        oscillator.detune.value = detune;
+        oscillator.connect(filter);
+        oscillators.push(oscillator);
+      }
+      const body = context.createOscillator();
+      body.type = "triangle";
+      body.frequency.value = frequency;
+      body.connect(filter);
+      oscillators.push(body);
+    }
     const voice: Voice = {
       section,
       oscillators,
@@ -215,6 +408,8 @@ export class OrchestraAudio {
       filter,
       end: now + noteDuration + release + 0.025,
       stopped: false,
+      partialGains,
+      sustainAllowed: !timbre.percussive,
       start: now,
       noteEnd: now + noteDuration,
       release,
@@ -270,6 +465,7 @@ export class OrchestraAudio {
     const now = this.context.currentTime;
     for (const voice of this.voices) {
       if (voice.stopped || voice.heldRemaining !== undefined) continue;
+      if (!voice.sustainAllowed) continue;
       if (voice.start > now || voice.noteEnd <= now) {
         this.fadeVoice(voice, now);
         this.voices.delete(voice);
@@ -312,6 +508,7 @@ export class OrchestraAudio {
     for (const voice of this.voices) {
       if (
         voice.stopped ||
+        !voice.sustainAllowed ||
         voice.heldRemaining !== undefined ||
         voice.start > now ||
         voice.noteEnd <= now
@@ -358,6 +555,7 @@ export class OrchestraAudio {
   private releaseVoice(voice: Voice): void {
     voice.oscillators.forEach((oscillator) => oscillator.disconnect());
     voice.filter.disconnect();
+    voice.partialGains.forEach((gain) => gain.disconnect());
     voice.envelope.disconnect();
     this.voices.delete(voice);
   }
@@ -371,6 +569,7 @@ export class OrchestraAudio {
     this.input = null;
     this.meter = null;
     this.sectionBuses.clear();
+    this.noiseBuffer = null;
     this.initializing = null;
     if (context && context.state !== "closed")
       void context.close().catch(() => undefined);

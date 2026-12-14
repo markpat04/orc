@@ -1,0 +1,21 @@
+1
+00:00:00,000 --> 00:00:07,000
+ORC v0.1.0 - Skybound Studio
+Real browser walkthrough - silent recording
+
+2
+00:00:07,000 --> 00:00:15,000
+Play the written score and adjust tempo
+
+3
+00:00:15,000 --> 00:00:25,000
+Show score: inspect all 16 parts and export MusicXML
+
+4
+00:00:25,000 --> 00:00:43,000
+Rehearsal tools: conducting mode and section controls
+
+5
+00:00:43,000 --> 00:01:01,000
+Solo Cellos, restore the ensemble, then pause
+Camera tracking needs a separate real-hand rehearsal

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OrchestraAudio } from "./audio";
-import type { Piece } from "./score";
+import { PIECES, type Piece } from "./score";
+import { SECTION_IDS } from "./instruments";
 import { Transport } from "./transport";
 
 const piece: Piece = {
@@ -50,6 +51,25 @@ afterEach(() => {
 });
 
 describe("audio clock transport", () => {
+  it("plays every written event of the16-part overture without random notes or dropped sections", () => {
+    const { audio, transport, tickAt } = setup();
+    const full = PIECES.find((entry) => entry.id === "festival-overture")!;
+    transport.setPiece(full);
+    transport.setLoop(false);
+    transport.start();
+    const duration = (full.totalBeats * 60) / full.bpm;
+    for (let seconds = 0.02; seconds <= duration + 0.1; seconds += 0.02)
+      tickAt(10 + seconds);
+    expect(audio.playNote).toHaveBeenCalledTimes(full.notes.length);
+    expect(new Set(audio.playNote.mock.calls.map((call) => call[2]))).toEqual(
+      new Set(SECTION_IDS),
+    );
+    expect(audio.playNote.mock.calls.map((call) => [call[0], call[2]])).toEqual(
+      full.notes.map((note) => [note.midi, note.section]),
+    );
+    expect(transport.state.playing).toBe(false);
+    transport.dispose();
+  });
   it("starts manually once and schedules the initial beat ahead on the audio clock", () => {
     const { audio, transport } = setup();
     transport.start();
@@ -67,6 +87,39 @@ describe("audio clock transport", () => {
     expect(vi.getTimerCount()).toBe(1);
     transport.dispose();
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("supports a bounded short conducting lead-in and timestamp-compensated beat sync", () => {
+    const { audio, transport, tickAt } = setup();
+    transport.start(0.005);
+    expect(audio.playNote.mock.calls[0][4]).toBeCloseTo(0.005);
+    tickAt(10.605);
+    expect(transport.state.beat).toBeCloseTo(1.2);
+    transport.syncBeat(0.1);
+    expect(transport.state.beat).toBeCloseTo(1.2);
+    expect(
+      audio.playNote.mock.calls.filter((call) => call[0] === 61),
+    ).toHaveLength(1);
+    transport.syncBeat(Number.NaN);
+    expect(transport.state.beat).toBeCloseTo(1.2);
+    transport.syncBeat(10);
+    expect(transport.state.beat).toBeCloseTo(1.32);
+    transport.dispose();
+  });
+
+  it("clamps invalid requested lead-in values without scheduling negative delays", () => {
+    const { audio, transport } = setup();
+    transport.start(-10);
+    expect(audio.playNote.mock.calls[0][4]).toBe(0);
+    transport.stop();
+    audio.playNote.mockClear();
+    transport.start(10);
+    expect(audio.playNote.mock.calls[0][4]).toBeCloseTo(0.1);
+    transport.stop();
+    audio.playNote.mockClear();
+    transport.start(Number.NaN);
+    expect(audio.playNote.mock.calls[0][4]).toBeCloseTo(0.04);
+    transport.dispose();
   });
 
   it("preserves the current beat across tempo changes and pause/resume", () => {

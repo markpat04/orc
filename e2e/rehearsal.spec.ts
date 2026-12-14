@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 
 test("study mode explains sourced scope and follows 2/3/4 meter selection", async ({
   page,
@@ -165,9 +165,22 @@ test("upstream remix starts from visible moving wrists without manual calibratio
       }
       terminate() {}
     }
-    window.Worker = WristWorker as unknown as typeof Worker;
+    const OriginalWorker = window.Worker;
+    window.Worker = class {
+      constructor(url: string | URL, options?: WorkerOptions) {
+        return String(url).includes("vision.worker")
+          ? new WristWorker()
+          : new OriginalWorker(url, options);
+      }
+    } as unknown as typeof Worker;
   });
   await page.goto("./");
+  await page
+    .getByRole("button", { name: "Rehearsal tools", exact: true })
+    .click();
+  await page.getByLabel("Interaction mode").selectOption("remix");
+  await page.getByLabel("PRACTICE SCORE").selectOption("first-light");
+  await page.getByRole("button", { name: "Close rehearsal tools" }).click();
   await page
     .getByRole("button", { name: "Enable camera", exact: true })
     .click();

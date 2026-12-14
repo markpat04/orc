@@ -29,6 +29,19 @@ if (createHash("sha256").update(poseBytes).digest("hex") !== poseHash)
     "Pose model checksum changed; review upstream provenance before updating.",
   );
 await writeFile("public/vision/pose_landmarker_lite.task", poseBytes);
+const fullPoseModelUrl =
+  "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task";
+const fullPoseHash =
+  "5134a3aad27a58b93da0088d431f366da362b44e3ccfbe3462b3827a839011b1";
+const fullResponse = await fetch(fullPoseModelUrl);
+if (!fullResponse.ok)
+  throw new Error(`Full pose model download failed: ${fullResponse.status}`);
+const fullBytes = Buffer.from(await fullResponse.arrayBuffer());
+if (createHash("sha256").update(fullBytes).digest("hex") !== fullPoseHash)
+  throw new Error(
+    "Full pose model checksum changed; review provenance before updating.",
+  );
+await writeFile("public/vision/pose_landmarker_full.task", fullBytes);
 const pkg = JSON.parse(
   await readFile("node_modules/@mediapipe/tasks-vision/package.json", "utf8"),
 );
@@ -40,6 +53,7 @@ await writeFile(
       sha256: createHash("sha256").update(bytes).digest("hex"),
       runtimeVersion: pkg.version,
       pose: { modelUrl: poseModelUrl, sha256: poseHash },
+      fullPose: { modelUrl: fullPoseModelUrl, sha256: fullPoseHash },
     },
     null,
     2,

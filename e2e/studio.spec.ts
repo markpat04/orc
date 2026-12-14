@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 
 test("audible score, mixing, transport, notation, and local review", async ({
   page,
@@ -25,7 +25,8 @@ test("audible score, mixing, transport, notation, and local review", async ({
       return node;
     };
   });
-  await page.goto("/");
+  await page.goto("./");
+  await page.getByLabel("PRACTICE SCORE").selectOption("first-light");
   await expect(
     page.getByRole("heading", { name: "Take the podium.", exact: true }),
   ).toBeVisible();
@@ -90,7 +91,7 @@ test("audible score, mixing, transport, notation, and local review", async ({
 test("real MediaPipe worker runs on fake camera, and leaving studio releases it", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("./");
   await page
     .getByRole("button", { name: "Enable camera", exact: true })
     .click();
@@ -125,7 +126,7 @@ test("denied camera, modal keyboard access, and small screen recovery", async ({
     navigator.mediaDevices.getUserMedia = () =>
       Promise.reject(new DOMException("denied", "NotAllowedError"));
   });
-  await page.goto("/");
+  await page.goto("./");
   await page
     .getByRole("button", { name: "Enable camera", exact: true })
     .click();
@@ -158,14 +159,15 @@ test("denied camera, modal keyboard access, and small screen recovery", async ({
 });
 
 test("desktop visual and settings", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   await page
     .getByRole("button", { name: "Rehearsal tools", exact: true })
     .click();
   await page.getByLabel("Interaction mode").selectOption("study");
   await page.getByRole("button", { name: "Arrange ensemble" }).click();
   await page.getByLabel("Conducting hand").selectOption("left");
-  await page.getByLabel("Stage arrangement").selectOption("german");
+  await page.getByLabel("Stage rendering").selectOption("2d");
+  await page.getByLabel("2D stage arrangement").selectOption("german");
   await page.getByRole("button", { name: "Back to the podium" }).click();
   await expect(page.getByLabel("Interaction mode")).toHaveValue("study");
   await page.getByRole("button", { name: "Close rehearsal tools" }).click();
@@ -193,7 +195,7 @@ test("canceling during audio initialization cannot start a late camera session",
       return getUserMedia(constraints);
     };
   });
-  await page.goto("/");
+  await page.goto("./");
   await page
     .getByRole("button", { name: "Enable camera", exact: true })
     .click();
@@ -217,7 +219,7 @@ test("a missing model runtime fails visibly and releases camera", async ({
   await page.route("**/vision/wasm/vision_wasm_module_internal.js", (route) =>
     route.abort(),
   );
-  await page.goto("/");
+  await page.goto("./");
   await page
     .getByRole("button", { name: "Enable camera", exact: true })
     .click();

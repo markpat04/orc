@@ -1,0 +1,12 @@
+CC0 1.0 Universal
+
+The original ORC scene geometry and materials in orchestra.blend and the exported
+public/models/orchestra.glb are dedicated to the public domain under CC0 1.0.
+
+To the extent possible under law, the authors waive copyright and related rights
+in this original scene geometry and its materials.
+
+https://creativecommons.org/publicdomain/zero/1.0/
+
+The generator source code and web application remain under the repository's
+respective code licenses. Third-party fallback assets retain their own notices.

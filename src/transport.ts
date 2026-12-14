@@ -1,6 +1,7 @@
 import { OrchestraAudio } from "./audio";
 import type { Articulation } from "./audio";
 import type { Piece, ScoreNote, SectionId } from "./score";
+import { sectionRecord } from "./instruments";
 
 function validatePiece(piece: Piece): void {
   if (
@@ -36,19 +37,10 @@ export class Transport {
   private rangeEnd: number;
   private loop = true;
   private heldBpm = 0;
-  private articulations: Record<SectionId, Articulation> = {
-    violin: "neutral",
-    viola: "neutral",
-    cello: "neutral",
-    bass: "neutral",
-  };
+  private articulations: Record<SectionId, Articulation> =
+    sectionRecord<Articulation>("neutral");
   readonly state: TransportState;
-  sections: Record<SectionId, boolean> = {
-    violin: true,
-    viola: true,
-    cello: true,
-    bass: true,
-  };
+  sections: Record<SectionId, boolean> = sectionRecord(true);
   constructor(
     private audio: OrchestraAudio,
     public piece: Piece,
@@ -149,26 +141,34 @@ export class Transport {
     this.tick();
   }
   /** Pull phase gently toward the nearest quarter-note beat without replaying scheduled notes. */
-  syncBeat() {
-    if (!this.state.playing || this.audio.currentTime < this.anchorTime) return;
+  syncBeat(ageSeconds = 0) {
+    if (
+      !Number.isFinite(ageSeconds) ||
+      !this.state.playing ||
+      this.audio.currentTime < this.anchorTime
+    )
+      return;
     const absolute = Math.max(0, this.getAbsoluteBeat());
-    const correction = Math.max(
-      -0.12,
-      Math.min(0.12, Math.round(absolute) - absolute),
-    );
+    const ageBeats =
+      (Math.max(0, Math.min(0.2, ageSeconds)) * this.state.bpm) / 60;
+    const target = Math.round(absolute - ageBeats) + ageBeats;
+    const correction = Math.max(-0.12, Math.min(0.12, target - absolute));
     this.anchorBeat = Math.max(0, absolute + correction);
     this.anchorTime = this.audio.currentTime;
     // Keep the event cursor monotonic: already queued onsets must never play twice.
     this.tick();
   }
-  start() {
+  start(delaySeconds = 0.04) {
     if (this.state.held) {
       this.resume();
       return;
     }
     if (this.state.playing) return;
     this.state.playing = true;
-    this.anchorTime = this.audio.currentTime + 0.04;
+    const delay = Number.isFinite(delaySeconds)
+      ? Math.max(0, Math.min(0.1, delaySeconds))
+      : 0.04;
+    this.anchorTime = this.audio.currentTime + delay;
     this.anchorBeat = this.absoluteBeat;
     this.resetCursor(this.absoluteBeat, true);
     this.timer = window.setInterval(() => this.tick(), 20);
