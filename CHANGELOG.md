@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1 — 2026-12-14
+
+- Track playback within the selected practice range. Opening instructions clear while the orchestra plays.
+- Fit section controls across wide screens, improve label contrast and show the actual number of written parts in the mixer.
+- Update Vite to 8.4.3 and Prettier to 3.10.3. The captioned walkthrough shows the original 0.1.0 interface.
+
 ## 0.1.0 — 2026-12-14
 
 First public product release (prototype maturity).

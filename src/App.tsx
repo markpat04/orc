@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowUpRight,
@@ -700,6 +700,12 @@ export default function App() {
   }
   const beatNumber = Math.floor(transport.beat % piece.beatsPerBar) + 1;
   const barNumber = Math.floor(transport.beat / piece.beatsPerBar) + 1;
+  const parts = useMemo(() => {
+    const written = new Set(piece.notes.map((note) => note.section));
+    return SECTIONS.filter((id) => written.has(id));
+  }, [piece]);
+  const firstBeat = range === "second" ? piece.beatsPerBar * 4 : 0;
+  const lastBeat = range === "first" ? piece.beatsPerBar * 4 : piece.totalBeats;
   const beatEntries = events.filter((entry) => entry.event === "Beat");
 
   return (
@@ -939,11 +945,9 @@ export default function App() {
                   <h2>
                     <AudioLines size={17} /> Ensemble mix
                   </h2>
-                  <span>{SECTIONS.length} PARTS</span>
+                  <span>{parts.length} PARTS</span>
                 </div>
-                {SECTIONS.filter((id) =>
-                  piece.notes.some((note) => note.section === id),
-                ).map((id, index) => (
+                {parts.map((id, index) => (
                   <div className="mixer-row" key={id}>
                     <span className={`section-dot section-${id}`} />
                     <button
@@ -1082,7 +1086,9 @@ export default function App() {
             </div>
             <div
               className="stage-copy"
-              hidden={cameraState !== "off" || panel !== null}
+              hidden={
+                cameraState !== "off" || panel !== null || transport.playing
+              }
             >
               <span>YOUR MOVEMENT. THEIR MUSIC.</span>
               <h2>Take the podium.</h2>
@@ -1094,7 +1100,9 @@ export default function App() {
                   <div>
                     <span className="live-dot" data-on={transport.playing} />
                     <strong>Your orchestra</strong>
-                    <span className="muted">String ensemble · 4 sections</span>
+                    <span className="muted">
+                      Ensemble · {parts.length} sections
+                    </span>
                   </div>
                   <button
                     className="small-button"
@@ -1270,6 +1278,12 @@ export default function App() {
               </aside>
             </div>
             <section className="transport-panel" aria-label="Playback controls">
+              <progress
+                className="practice-progress"
+                aria-label="Practice range progress"
+                max={lastBeat - firstBeat}
+                value={Math.max(0, transport.beat - firstBeat)}
+              />
               <div className="piece-picker">
                 <span className="piece-art">
                   <Music2 size={24} strokeWidth={1.4} />
@@ -1279,6 +1293,7 @@ export default function App() {
                   <div className="select-wrap">
                     <select
                       id="piece"
+                      title={piece.title}
                       value={pieceId}
                       onChange={(event) => selectPiece(event.target.value)}
                     >

@@ -137,3 +137,71 @@
     bottom: 64px;
   }
 }
+
+.fantasy .practice-progress {
+  position: absolute;
+  inset: auto 24px 4px;
+  width: calc(100% - 48px);
+  height: 4px;
+  border: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  appearance: none;
+  background: #344c5e18;
+  accent-color: #187366;
+  pointer-events: none;
+}
+.practice-progress::-webkit-progress-bar {
+  background: transparent;
+}
+.practice-progress::-webkit-progress-value {
+  background: #187366;
+}
+.practice-progress::-moz-progress-bar {
+  background: #187366;
+}
+.fantasy .brand-mark i {
+  background: #166259;
+}
+.fantasy .play-button {
+  background: #125d55;
+  color: #fff9e9;
+}
+.fantasy .piece-picker select {
+  max-width: 100%;
+}
+.fantasy .piece-picker label,
+.fantasy .control-caption {
+  color: #55644f;
+}
+.fantasy .stage-copy p {
+  width: fit-content;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: #fff9e9e6;
+  color: #263f48;
+}
+.fantasy .orc-stage-sections {
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+}
+.fantasy .orc-stage-section {
+  scroll-snap-align: center;
+}
+@media (min-width: 1200px) {
+  .fantasy .orc-stage[data-full-orchestra="true"] .orc-stage-section {
+    flex: 1 0 auto;
+    min-width: 0;
+    padding-inline: 6px;
+    white-space: nowrap;
+  }
+  .fantasy .transport-panel {
+    grid-template-columns: 1.25fr 1fr 175px 190px;
+  }
+}
+@media (max-height: 650px) {
+  .fantasy .stage-copy p,
+  .fantasy .stage-copy > span {
+    display: none;
+  }
+}

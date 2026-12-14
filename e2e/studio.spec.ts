@@ -59,6 +59,9 @@ test("audible score, mixing, transport, notation, and local review", async ({
   await page
     .getByRole("button", { name: "Rehearsal tools", exact: true })
     .click();
+  await expect(page.locator(".mixer-panel .section-heading")).toContainText(
+    "4 PARTS",
+  );
   await page.getByRole("button", { name: "Mute Violins", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Mute Violins", exact: true }),

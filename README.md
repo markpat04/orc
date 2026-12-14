@@ -3,7 +3,7 @@
 <p align="center">A local-first, open-source conducting studio with an editable Blender orchestra.</p>
 <p align="center">
   <a href="https://markpat04.github.io/orchestrator/">Open the studio</a> ·
-  <a href="https://github.com/markpat04/orchestrator/releases/latest">Download v0.1.0</a> ·
+  <a href="https://github.com/markpat04/orchestrator/releases/latest">Download latest</a> ·
   <a href="docs/demo/walkthrough.mp4">Watch the walkthrough</a> ·
   <a href="docs/USER_GUIDE.th.md">คู่มือภาษาไทย</a>
 </p>
@@ -19,7 +19,7 @@
 
 Conduct a 16-section orchestra, follow written music, shape the ensemble, and review your rehearsal. No account, API key, database, or camera upload. Open the HTTPS studio above, or build and host the entire app yourself.
 
-**v0.1.0 is the first public prototype release.** The web deployment is a usable product build; conducting accuracy has not been validated by teachers or a real-user study. Instrument sounds are synthesized. The animated players illustrate the score rather than validated fingering.
+**[New in v0.1.1](CHANGELOG.md)** · Track progress through your practice range and see the parts written for each piece. The web deployment is a usable product build; conducting accuracy has not been validated by teachers or a real-user study. Instrument sounds are synthesized. The animated players illustrate the score rather than validated fingering.
 
 ## See what you can do
 
@@ -33,7 +33,7 @@ Conduct a 16-section orchestra, follow written music, shape the ensemble, and re
 | Session notebook       | Review local events and export JSON. Reloading clears the session; ORC does not record camera video.               |
 | Editable art           | The original `.blend`, reproducible scene generator, and browser-ready `.glb` are included.                        |
 
-The [current walkthrough](docs/demo/walkthrough.mp4) shows real browser interactions with this release, with a silent screen recording. It is not a demonstration of recognition from a real person's webcam. See [demo details](docs/demo/README.md).
+The [captioned v0.1.0 walkthrough](docs/demo/walkthrough.mp4) shows playback, notation and mixing without audio. It is not a demonstration of recognition from a real person's webcam. See [demo details](docs/demo/README.md).
 
 ## Your first rehearsal
 
@@ -44,7 +44,7 @@ The [current walkthrough](docs/demo/walkthrough.mp4) shows real browser interact
 5. Open **Rehearsal tools** for mode, section mix, articulation, and manual hold/resume. **Show score** opens notation and practice range.
 6. Open **Session review** and export JSON before reloading.
 
-Conduct, Study, and Remix have different control rules; follow their on-screen guidance. See the [Thai guide](docs/USER_GUIDE.th.md), [wrist/score guide](docs/WRIST_AND_ORCHESTRA.md), and [validation limits](docs/VALIDATION.md).
+Conduct, Study, and Remix have different control rules; follow their on-screen guidance. See the [Thai guide](docs/USER_GUIDE.th.md), [wrist/score guide](docs/WRIST_AND_ORCHESTRA.md), and [validation limits](docs/SKYBOUND_VALIDATION.md).
 
 ## Run locally
 

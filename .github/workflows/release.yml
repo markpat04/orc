@@ -30,9 +30,9 @@ jobs:
           mkdir release
           cp CHANGELOG.md README.md dist/
           cd dist
-          zip -qr ../release/orc-${{ github.ref_name }}-web.zip .
+          zip -qr ../release/"orc-$GITHUB_REF_NAME-web.zip" .
           cd ..
-          cp docs/demo/walkthrough.mp4 release/orc-${{ github.ref_name }}-walkthrough.mp4
+          cp docs/demo/walkthrough.mp4 release/orc-v0.1.0-walkthrough.mp4
           cd release
           sha256sum *.zip *.mp4 > SHA256SUMS.txt
       - name: Publish release
