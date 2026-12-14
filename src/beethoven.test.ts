@@ -17,8 +17,23 @@ it("preserves Beethoven's fixed opening melody/rhythm across all16 orchestrated 
       .filter((note) => note.beat >= 12 && note.beat < 16)
       .map((note) => note.beat),
   ).toEqual([12, 13.5, 14]);
-  expect(theme.slice(0, 30).map((note) => note.midi)).toEqual(
-    theme.slice(30).map((note) => note.midi),
+  expect(
+    theme
+      .filter((n) => n.beat >= 32 && n.beat < 40)
+      .map((n) => [n.beat, n.midi]),
+  ).toEqual([
+    [32, 74],
+    [33, 74],
+    [34, 76],
+    [35, 72],
+    [36, 74],
+    [37, 76],
+    [37.5, 77],
+    [38, 76],
+    [39, 72],
+  ]);
+  expect(theme.filter((n) => n.beat >= 48).map((n) => n.midi)).toEqual(
+    theme.filter((n) => n.beat >= 16 && n.beat < 32).map((n) => n.midi),
   );
   expect(
     piece.notes.every(

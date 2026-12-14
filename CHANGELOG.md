@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 — 2026-12-14
+
+- Play a 16-bar Beethoven theme with contrasting middle and reprise.
+- Require consistent shoulders, filter detached hands and pause on ambiguous tracking. Restart the camera after large discontinuities.
+- Select Full or Heavy pose inference in ensemble settings. Live accuracy and latency remain device-dependent and unvalidated with human conductors.
+
 ## 0.1.2 — 2026-12-14
 
 - Track playback within the selected practice range. Opening instructions clear while the orchestra plays.

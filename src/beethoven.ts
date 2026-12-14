@@ -1,6 +1,6 @@
 import type { Piece, ScoreNote, SectionId } from "./score";
 
-// Beethoven's public-domain theme, transposed to C; opening eight bars repeated.
+// Beethoven's public-domain theme, transposed to C, with contrasting middle and reprise.
 // Melodic reference: Mutopia528 (Peter Chubb, public-domain typesetting).
 // All accompaniment/orchestration here is ORC's own simplified study, not the Ninth's full score.
 export function beethovenTheme(template: Piece): Piece {
@@ -55,7 +55,37 @@ export function beethovenTheme(template: Piece): Piece {
   const originalRoots = [
     48, 43, 45, 41, 48, 43, 45, 43, 48, 43, 45, 41, 48, 43, 41, 48,
   ];
-  const roots = [48, 43, 48, 43, 48, 43, 43, 48];
+  const middle: typeof bars = [
+    [
+      [62, 1],
+      [62, 1],
+      [64, 1],
+      [60, 1],
+    ],
+    [
+      [62, 1],
+      [64, 0.5],
+      [65, 0.5],
+      [64, 1],
+      [60, 1],
+    ],
+    [
+      [62, 1],
+      [64, 0.5],
+      [65, 0.5],
+      [64, 1],
+      [62, 1],
+    ],
+    [
+      [60, 1],
+      [62, 1],
+      [55, 2],
+    ],
+  ];
+  const melody = [...bars, ...middle, ...bars.slice(4)];
+  const roots = [
+    48, 43, 48, 43, 48, 43, 43, 48, 43, 48, 43, 43, 48, 43, 43, 48,
+  ];
   const melodic = new Set<SectionId>(["violin", "flute", "oboe", "trumpet"]);
   const notes: ScoreNote[] = template.notes
     .filter((note) => !melodic.has(note.section))
@@ -67,7 +97,7 @@ export function beethovenTheme(template: Piece): Piece {
           note.section === "percussion" || note.section === "timpani"
             ? note.midi
             : note.midi +
-              roots[bar % 8] -
+              roots[bar] -
               originalRoots[bar] +
               (originalRoots[bar] % 12 === 9 &&
               (note.midi - originalRoots[bar]) % 12 === 3
@@ -76,7 +106,7 @@ export function beethovenTheme(template: Piece): Piece {
       };
     });
   for (let bar = 0; bar < 16; bar++) {
-    const phrase = bars[bar % 8];
+    const phrase = melody[bar];
     let offset = 0;
     for (const [pitch, duration] of phrase) {
       notes.push({
@@ -114,9 +144,8 @@ export function beethovenTheme(template: Piece): Piece {
   }
   return {
     id: "ode-to-joy",
-    title: "Ode to Joy · skybound theme",
-    composer:
-      "L. van Beethoven · simplified ORC arrangement · 8-bar theme repeated",
+    title: "Beethoven · Ode to Joy",
+    composer: "L. van Beethoven · simplified ORC arrangement · 16-bar theme",
     bpm: 100,
     beatsPerBar: 4,
     totalBeats: 64,

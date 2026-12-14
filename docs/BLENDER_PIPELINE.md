@@ -37,6 +37,6 @@ Source review found and corrected a Blender join bug: joining static furniture i
 
 ## Music
 
-The added **Ode to Joy** study uses Beethoven's public-domain opening theme in C, with its first eight bars repeated and an original simplified16-part accompaniment. It is not Beethoven's complete Ninth Symphony or the film soundtrack. [Mutopia528](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=528) is the public-domain melodic/typesetting reference. Festival Overture remains a separately selectable original study. Notes, entries, rests and harmony are written data, not random responses to movement. Sounds remain local synthesized approximations.
+The added **Ode to Joy** study uses Beethoven's public-domain opening theme in C, with a contrasting middle and reprise and an original simplified16-part accompaniment. It is not Beethoven's complete Ninth Symphony or the film soundtrack. [Mutopia528](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=528) is the public-domain melodic/typesetting reference. Festival Overture remains a separately selectable original study. Notes, entries, rests and harmony are written data, not random responses to movement. Sounds remain local synthesized approximations.
 
 Actual-person tracking accuracy, end-to-end motion latency, artistic interpretation and professional teaching validity still require real-user testing. Automated fixtures prove the declared data path and regressions, not universal conducting correctness.

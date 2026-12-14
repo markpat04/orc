@@ -42,6 +42,15 @@ if (createHash("sha256").update(fullBytes).digest("hex") !== fullPoseHash)
     "Full pose model checksum changed; review provenance before updating.",
   );
 await writeFile("public/vision/pose_landmarker_full.task", fullBytes);
+const heavyUrl = fullPoseModelUrl.replaceAll("_full", "_heavy");
+const heavyHash =
+  "64437af838a65d18e5ba7a0d39b465540069bc8aae8308de3e318aad31fcbc7b";
+const heavyResponse = await fetch(heavyUrl);
+if (!heavyResponse.ok) throw new Error("Heavy pose download failed");
+const heavyBytes = Buffer.from(await heavyResponse.arrayBuffer());
+if (createHash("sha256").update(heavyBytes).digest("hex") !== heavyHash)
+  throw new Error("Heavy pose checksum mismatch");
+await writeFile("public/vision/pose_landmarker_heavy.task", heavyBytes);
 const pkg = JSON.parse(
   await readFile("node_modules/@mediapipe/tasks-vision/package.json", "utf8"),
 );
@@ -54,6 +63,7 @@ await writeFile(
       runtimeVersion: pkg.version,
       pose: { modelUrl: poseModelUrl, sha256: poseHash },
       fullPose: { modelUrl: fullPoseModelUrl, sha256: fullPoseHash },
+      heavyPose: { modelUrl: heavyUrl, sha256: heavyHash },
     },
     null,
     2,

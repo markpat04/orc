@@ -236,3 +236,26 @@ test("a missing model runtime fails visibly and releases camera", async ({
     await page.evaluate(() => document.querySelector("video")?.srcObject),
   ).toBe(null);
 });
+
+test("Heavy pose runs locally and waits for a conductor on an empty synthetic camera", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await page
+    .getByRole("button", { name: "Rehearsal tools", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Arrange ensemble" }).click();
+  await page.getByLabel(/Pose model/).selectOption("heavy");
+  await page.getByRole("button", { name: "Back to the podium" }).click();
+  await page.getByRole("button", { name: "Close rehearsal tools" }).click();
+  await page
+    .getByRole("button", { name: "Enable camera", exact: true })
+    .click();
+  await expect(page.locator(".camera-note")).toContainText(
+    "Heavy · ยืนกลางภาพ",
+    { timeout: 45000 },
+  );
+  await expect(
+    page.getByRole("button", { name: "Play orchestra", exact: true }),
+  ).toBeVisible();
+});

@@ -19,7 +19,7 @@
 
 Conduct a 16-section orchestra, follow written music, shape the ensemble, and review your rehearsal. No account, API key, database, or camera upload. Open the HTTPS studio above, or build and host the entire app yourself.
 
-**[New in v0.1.2](CHANGELOG.md)** · Track progress through your practice range and see the parts written for each piece. The web deployment is a usable product build; conducting accuracy has not been validated by teachers or a real-user study. Instrument sounds are synthesized. The animated players illustrate the score rather than validated fingering.
+**[New in v0.2.0](CHANGELOG.md)** · Conduct the 16-bar Ode to Joy theme with shoulder tracking and optional Heavy pose inference. The web deployment is a usable product build; conducting accuracy has not been validated by teachers or a real-user study. Instrument sounds are synthesized. The animated players illustrate the score rather than validated fingering.
 
 ## See what you can do
 
@@ -103,3 +103,11 @@ Read [contributing](CONTRIBUTING.md), [architecture](docs/ARCHITECTURE.md), [roa
 ORC-authored source is [MIT licensed](LICENSE). Adapted Semi-Conductor core/score modules and the 2D sprite fallback retain Apache-2.0 notices. Original ORC Blender art is CC0. Dependencies, fonts, and model assets retain their own licenses. See [NOTICE](NOTICE), [third-party notices](THIRD_PARTY_NOTICES.md), and [asset license](assets/blender/LICENSE).
 
 [Google Creative Lab's Semi-Conductor](https://github.com/googlecreativelab/semi-conductor) is an attributed upstream source. Its production instrument recordings are not included. [ArtCraft](https://github.com/storytold/artcraft) inspired this repository's presentation. ORC is not affiliated with either project.
+
+## 0.2.0 · Beethoven and camera tracking (updated)
+
+Start with Beethoven’s Ode to Joy, a simplified 16-bar arrangement in C. Bars 9–12 introduce the contrasting phrase before the reprise. The arrangement is not the full symphony.
+
+Stand alone near the center with shoulders and wrists visible. Three consistent shoulder observations establish the track. A second detected body or lost pose interrupts control. Restart the camera after a large jump or extended loss. Tracking uses spatial continuity, not facial recognition. Similar bodies at the same position, overlap, crossed arms and missed detections can still cause mistakes.
+
+Choose Rehearsal tools → Arrange ensemble → Pose model while the camera is off. Full is the default. Heavy requires more compute and may increase latency. Both run locally. No comparative accuracy claim is made. See [MediaPipe](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker/web_js) and [ConductIT](https://conductit.eu/study-room/technique/technique-1/basic-beat-patterns/).

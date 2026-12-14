@@ -1,4 +1,7 @@
 import { hasHardwareRenderer } from "./vision-device";
+import { PodiumLock, matchedHands } from "./podium-lock";
+let lock = new PodiumLock();
+let status = "waiting";
 import { HandLandmarker, PoseLandmarker } from "@mediapipe/tasks-vision";
 import {
   BodyInferenceCadence,
@@ -25,6 +28,8 @@ self.onmessage = async (event: MessageEvent) => {
       poseDetector = undefined;
       poseDelegate = "unavailable";
       poseFailures = 0;
+      lock = new PodiumLock();
+      status = "waiting";
       bodyCadence.reset();
       recentBody = undefined;
       createPoseCpu = undefined;
@@ -82,10 +87,10 @@ self.onmessage = async (event: MessageEvent) => {
       }
       const poseOptions = {
         baseOptions: {
-          modelAssetPath: `${message.base}vision/pose_landmarker_full.task`,
+          modelAssetPath: `${message.base}vision/pose_landmarker_${message.heavy ? "heavy" : "full"}.task`,
         },
         runningMode: "VIDEO" as const,
-        numPoses: 1,
+        numPoses: 2,
         minPoseDetectionConfidence: 0.5,
         minPosePresenceConfidence: 0.5,
         minTrackingConfidence: 0.5,
@@ -172,7 +177,8 @@ self.onmessage = async (event: MessageEvent) => {
             poseDelegate = "CPU";
             body = poseDetector.detectForVideo(bitmap, message.time);
           }
-          const points = body.landmarks[0];
+          status = lock.observe(body.landmarks, message.time);
+          const points = status === "locked" ? body.landmarks[0] : undefined;
           if (
             points?.length === 33 &&
             points.every(
@@ -208,14 +214,30 @@ self.onmessage = async (event: MessageEvent) => {
       const visibleBody =
         recentBody &&
         message.time >= recentBody.time &&
-        message.time - recentBody.time <= 600
+        message.time - recentBody.time <= 220
           ? recentBody
           : undefined;
+      const matched = visibleBody
+        ? matchedHands(
+            result.landmarks,
+            visibleBody.points,
+            message.time - visibleBody.time,
+          )
+        : [];
       self.postMessage({
         type: "result",
         time: message.time,
-        landmarks: result.landmarks,
-        handedness: result.handedness,
+        lockStatus: !poseDetector
+          ? "unavailable"
+          : visibleBody
+            ? "locked"
+            : status === "locked"
+              ? "waiting"
+              : status,
+        landmarks: result.landmarks.filter((hand) => matched.includes(hand)),
+        handedness: result.handedness.filter((_, i) =>
+          matched.includes(result.landmarks[i]),
+        ),
         bodyWrists,
         bodyLandmarks: visibleBody?.points,
         bodyLandmarksTime: visibleBody?.time,

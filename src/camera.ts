@@ -1,6 +1,7 @@
 import type { HandFrame, Point } from "./conductor";
 import type { BodyPoint } from "./body-wrists";
 export interface VisionResult {
+  lockStatus?: "waiting" | "locked" | "multiple" | "restart" | "unavailable";
   imageAspectRatio?: number;
   frame: HandFrame;
   hands: Point[][];
@@ -11,6 +12,7 @@ export interface VisionResult {
 }
 
 export class CameraTracker {
+  constructor(private heavy = false) {}
   private stream?: MediaStream;
   private worker?: Worker;
   private video?: HTMLVideoElement;
@@ -128,6 +130,7 @@ export class CameraTracker {
               if (label === "Right") frame.right = hand;
             });
             onResult({
+              lockStatus: data.lockStatus,
               imageAspectRatio:
                 video.videoWidth > 0 && video.videoHeight > 0
                   ? video.videoWidth / video.videoHeight
@@ -143,6 +146,7 @@ export class CameraTracker {
         };
         worker.postMessage({
           type: "init",
+          heavy: this.heavy,
           base: new URL(import.meta.env.BASE_URL, location.href).href,
         });
       });

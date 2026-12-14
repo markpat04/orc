@@ -93,6 +93,8 @@ export default function App() {
   const [tab, setTab] = useState<"studio" | "review">("studio");
   const [dialog, setDialog] = useState<"guide" | "settings" | null>(null);
   const [handedness, setHandedness] = useState<"left" | "right">("right");
+  const [heavy, setHeavy] = useState(false);
+  const lockState = useRef<VisionResult["lockStatus"]>(undefined);
   const [zone, setZone] = useState<"left" | "center" | "right" | null>(null);
   const [remixCalibrated, setRemixCalibrated] = useState(false);
   const [presentation, setPresentation] = useState<"3d" | "2d">("3d");
@@ -433,7 +435,8 @@ export default function App() {
       return;
     }
     player.current?.pause();
-    const tracker = new CameraTracker();
+    lockState.current = undefined;
+    const tracker = new CameraTracker(heavy);
     camera.current = tracker;
     try {
       await tracker.start(
@@ -470,6 +473,29 @@ export default function App() {
     }
   }
   function handleVision(result: VisionResult) {
+    const status = result.lockStatus;
+    if (status && status !== lockState.current) {
+      const previous = lockState.current;
+      lockState.current = status;
+      setCameraMessage(
+        "Camera ready · " +
+          (heavy ? "Heavy" : "Full") +
+          " · " +
+          {
+            waiting: "ยืนกลางภาพ ให้เห็นไหล่ทั้งสองข้าง",
+            locked: "ติดตามผู้ควบคุมวงแล้ว",
+            multiple: "พบหลายคน ให้เหลือผู้ควบคุมวงคนเดียว",
+            restart: "ตำแหน่งเปลี่ยน กรุณาปิดแล้วเปิดกล้องใหม่",
+            unavailable: "โหลดโมเดลไม่ได้ ปิดกล้องแล้วลอง Full",
+          }[status],
+      );
+      if (previous === "locked" && status !== "locked") {
+        player.current?.pause();
+        resetEngines(true);
+        setTracking(false);
+        record("Podium tracking interrupted");
+      }
+    }
     liveTracking.current = alignment.current.process(result);
     const wrist =
       latest.current.mode === "conduct"
@@ -1728,6 +1754,17 @@ export default function App() {
               )
             ) : (
               <div className="settings-content">
+                <label>
+                  Pose model · ปิดกล้องก่อนเปลี่ยน
+                  <select
+                    disabled={cameraState !== "off"}
+                    value={heavy ? "heavy" : "full"}
+                    onChange={(e) => setHeavy(e.target.value === "heavy")}
+                  >
+                    <option value="full">Full · balanced</option>
+                    <option value="heavy">Heavy · higher compute</option>
+                  </select>
+                </label>
                 <label>
                   Stage rendering
                   <select

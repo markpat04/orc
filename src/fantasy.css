@@ -205,3 +205,12 @@
     display: none;
   }
 }
+
+.immersive .conductor-panel:has(.live-feedback) .camera-note {
+  display: block;
+  color: #173b34;
+  background: #fff9e9ed;
+  border-radius: 8px;
+  padding: 4px 8px;
+  max-width: 260px;
+}

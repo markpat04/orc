@@ -15,3 +15,4 @@ Research links are attribution and design references, not a claim that paper cod
 - MediaPipe Pose Landmarker Full: Google model bundle, float16 version1, served locally and SHA-256 verified by scripts/prepare-assets.mjs. This accompanies the existing Hand and Lite models.
 - Beethoven Ode to Joy theme: public-domain composition; melodic/typesetting reference [Mutopia528](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=528), maintained by Peter Chubb with a public-domain designation. ORC adds its own simplified16-part accompaniment, not a copied modern orchestral arrangement or recording.
 - New fantasy3D scene: original procedural geometry/materials authored for ORC; assets/blender/LICENSE records the CC0 dedication. The prior Google sprite atlas remains only for the2D fallback.
+  MediaPipe Pose Landmarker Heavy float16 v1 is downloaded from the Google model bucket with its SHA-256 recorded in the runtime manifest.
