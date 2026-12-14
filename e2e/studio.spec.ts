@@ -25,7 +25,7 @@ test("audible score, mixing, transport, notation, and local review", async ({
       return node;
     };
   });
-  await page.goto("/");
+  await page.goto("./");
   await page.getByLabel("PRACTICE SCORE").selectOption("first-light");
   await expect(
     page.getByRole("heading", { name: "Take the podium.", exact: true }),
@@ -91,7 +91,7 @@ test("audible score, mixing, transport, notation, and local review", async ({
 test("real MediaPipe worker runs on fake camera, and leaving studio releases it", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("./");
   await page
     .getByRole("button", { name: "Enable camera", exact: true })
     .click();
@@ -126,7 +126,7 @@ test("denied camera, modal keyboard access, and small screen recovery", async ({
     navigator.mediaDevices.getUserMedia = () =>
       Promise.reject(new DOMException("denied", "NotAllowedError"));
   });
-  await page.goto("/");
+  await page.goto("./");
   await page
     .getByRole("button", { name: "Enable camera", exact: true })
     .click();
@@ -159,7 +159,7 @@ test("denied camera, modal keyboard access, and small screen recovery", async ({
 });
 
 test("desktop visual and settings", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   await page
     .getByRole("button", { name: "Rehearsal tools", exact: true })
     .click();
@@ -195,7 +195,7 @@ test("canceling during audio initialization cannot start a late camera session",
       return getUserMedia(constraints);
     };
   });
-  await page.goto("/");
+  await page.goto("./");
   await page
     .getByRole("button", { name: "Enable camera", exact: true })
     .click();
@@ -219,7 +219,7 @@ test("a missing model runtime fails visibly and releases camera", async ({
   await page.route("**/vision/wasm/vision_wasm_module_internal.js", (route) =>
     route.abort(),
   );
-  await page.goto("/");
+  await page.goto("./");
   await page
     .getByRole("button", { name: "Enable camera", exact: true })
     .click();

@@ -1,0 +1,13 @@
+# Changelog
+
+## 0.1.0 — 2026-12-14
+
+First public product release (prototype maturity).
+
+- Browser conducting studio with wrist-timed Conduct mode, experimental Study exercises, and an attributed Semi-Conductor remix.
+- Blender-authored 3D scene: 34 seated musicians, 16 sections, conductor, editable source and reproducible exports; lightweight 2D fallback.
+- Written studies, simplified Beethoven theme, attributed Mozart arrangement, synthesized audio, section mixing, notation and MusicXML export.
+- Camera inference on-device, local session review and JSON export.
+- Public HTTPS deployment, current walkthrough, Thai user guide, versioned web package, checksums, source archives, and license notices.
+
+Known limits: no teacher or held-out-user accuracy validation; synthesized timbres; decorative instrument animation; desktop Chromium is the tested browser target; no persistent sessions or offline installation.

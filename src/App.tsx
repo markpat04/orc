@@ -939,7 +939,7 @@ export default function App() {
                   <h2>
                     <AudioLines size={17} /> Ensemble mix
                   </h2>
-                  <span>4 PARTS</span>
+                  <span>{SECTIONS.length} PARTS</span>
                 </div>
                 {SECTIONS.filter((id) =>
                   piece.notes.some((note) => note.section === id),

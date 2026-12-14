@@ -1,44 +1,105 @@
-# ORC · Skybound
+<h1 align="center">ORC</h1>
+<p align="center"><strong>Your hands. A whole orchestra.</strong></p>
+<p align="center">A local-first, open-source conducting studio with an editable Blender orchestra.</p>
+<p align="center">
+  <a href="https://markpat04.github.io/orchestrator/">Open the studio</a> ·
+  <a href="https://github.com/markpat04/orchestrator/releases/latest">Download v0.1.0</a> ·
+  <a href="docs/demo/walkthrough.mp4">Watch the walkthrough</a> ·
+  <a href="docs/USER_GUIDE.th.md">คู่มือภาษาไทย</a>
+</p>
+<p align="center">
+  <a href="https://github.com/markpat04/orchestrator/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/markpat04/orchestrator/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/markpat04/orchestrator/releases"><img alt="Release" src="https://img.shields.io/github/v/release/markpat04/orchestrator"></a>
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/ORC-MIT-93b48a"></a>
+</p>
 
-A local-first orchestra rehearsal prototype with wrist-timed conducting, a Blender-authored3D castle stage and a written sixteen-section orchestra. No account, database or camera upload.
+[![Watch the ORC studio walkthrough](docs/demo/preview.gif)](docs/demo/walkthrough.mp4)
 
-![ORC Skybound3D orchestra](docs/images/skybound-desktop.png)
+![ORC's Blender-authored orchestra](docs/images/skybound-desktop.png)
+
+Conduct a 16-section orchestra, follow written music, shape the ensemble, and review your rehearsal. No account, API key, database, or camera upload. Open the HTTPS studio above, or build and host the entire app yourself.
+
+**v0.1.0 is the first public prototype release.** The web deployment is a usable product build; conducting accuracy has not been validated by teachers or a real-user study. Instrument sounds are synthesized. The animated players illustrate the score rather than validated fingering.
+
+## See what you can do
+
+| Feature                | In the studio                                                                                                      |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Wrist-timed conducting | Prepare the entry and give beats. The intervals between beats control tempo; movement size does not set BPM.       |
+| A real 3D scene        | 34 seated musicians, 16 sections, and a conductor. Orbit the stage; use the lightweight 2D fallback if needed.     |
+| Written music          | Play original studies, an attributed Mozart source arrangement, and a simplified Beethoven theme. Export MusicXML. |
+| Rehearsal tools        | Adjust section levels, mute/solo, articulation, tempo, and manual hold/resume.                                     |
+| Study and remix        | Explore source-based exercises or a separate Semi-Conductor remix with its playful speed/height mappings.          |
+| Session notebook       | Review local events and export JSON. Reloading clears the session; ORC does not record camera video.               |
+| Editable art           | The original `.blend`, reproducible scene generator, and browser-ready `.glb` are included.                        |
+
+The [current walkthrough](docs/demo/walkthrough.mp4) shows real browser interactions with this release, with a silent screen recording. It is not a demonstration of recognition from a real person's webcam. See [demo details](docs/demo/README.md).
+
+## Your first rehearsal
+
+1. [Open ORC](https://markpat04.github.io/orchestrator/) on desktop Chromium. Use headphones.
+2. Choose **Ode to Joy** or **Festival Overture** and press **Play orchestra** to listen without a camera.
+3. Enable the camera with your shoulders, elbow, and conducting wrist visible. It does not request a microphone.
+4. Prepare upward, then give a downward first-beat rebound. Continue the selected basic meter or steady vertical pulses.
+5. Open **Rehearsal tools** for mode, section mix, articulation, and manual hold/resume. **Show score** opens notation and practice range.
+6. Open **Session review** and export JSON before reloading.
+
+Conduct, Study, and Remix have different control rules; follow their on-screen guidance. See the [Thai guide](docs/USER_GUIDE.th.md), [wrist/score guide](docs/WRIST_AND_ORCHESTRA.md), and [validation limits](docs/VALIDATION.md).
 
 ## Run locally
 
+Install **Node.js 24 LTS** and Git:
+
 ```sh
+git clone https://github.com/markpat04/orchestrator.git
+cd orchestrator
 npm ci
 npm run assets
 npm run dev
 ```
 
-Open the localhost URL. Use **Enable camera**, keep the conducting wrist, elbow and shoulders visible, prepare upward, then give the first downward beat and rebound. Default **Conduct** follows wrist timing; **Study** contains sourced exercises and **Semi-Conductor remix** retains the earlier playful speed/height/zone mapping separately.
+Open **http://127.0.0.1:5173**. Camera needs localhost or HTTPS. Desktop Chromium is the tested target; support for other browsers and physical devices needs further validation.
 
-The selected score determines the notes, entrances and rests. Choose the simplified Beethoven **Ode to Joy** theme, the original **Festival Overture**, string studies or the retained Mozart source arrangement. Open **Show score** for notation/ranges and **Rehearsal tools** for mixing, solo/mute, articulation and manual hold/resume.
+Installation needs internet. Asset preparation downloads SHA-256-verified MediaPipe models and copies the pinned WASM runtime into `public/vision/`. Inference then uses your own served assets. No paid service or secret configuration is needed. Offline app installation/service-worker caching is not included.
 
-## Edit the3D scene
+## Releases and self-hosting
 
-Open [orchestra.blend](assets/blender/orchestra.blend) in Blender, or rebuild the original scene:
+[GitHub Releases](https://github.com/markpat04/orchestrator/releases) contains versioned source archives, a ready-built web ZIP, and SHA-256 checksums. Extract the web ZIP and serve it over HTTPS (or localhost), rather than opening `index.html` as a file. The ZIP is built for a host's root path; the live Pages build uses `/orchestrator/`.
+
+```sh
+npm run assets
+npm run build
+npm run preview
+```
+
+Publish `dist/` to an HTTPS static host. For subdirectory hosting, set `ORC_BASE_PATH` to a trailing-slash path before building. See [deployment and rollback](docs/DEPLOYMENT.md), [release process](docs/RELEASING.md), and [changelog](CHANGELOG.md).
+
+## Build the art and contribute
+
+The editable scene is [assets/blender/orchestra.blend](assets/blender/orchestra.blend). Browser exports are committed, so users do not need Blender to run or build the web app. To regenerate with Blender installed:
 
 ```sh
 npm run models:build
 npm run models:verify
 ```
 
-The scene includes34 seated human musicians, sixteen independent sections and a silver-haired articulated conductor. The website loads the exported GLB; Blender does not need to stay open. See [the authoring pipeline](docs/BLENDER_PIPELINE.md) and [node/rig contract](scripts/blender/README.md). Settings also provide a lightweight2D stage and its alternate learning seating.
-
-## Verification
+See the [Blender pipeline](docs/BLENDER_PIPELINE.md) for export contracts and limitations. The rig uses articulated handles, with score-driven decorative instrumental movement.
 
 ```sh
 npm test
+npm run models:verify
 npm run build
+npx playwright install chromium
 npm run test:e2e
+npm run format:check
 ```
 
-The suite includes141 unit tests and sixteen browser scenarios covering real MediaPipe on synthetic camera frames, actual audio, wrist interval tempo, avatar arm motion, full-score export, recovery and fallback. [Integration evidence and review](docs/SKYBOUND_VALIDATION.md) records the failures corrected and the limits of those checks.
+Built with React, TypeScript, Vite, Three.js, Web Audio, MediaPipe, and OpenSheetMusicDisplay. CI verifies unit tests, models, production builds, and browser flows. Synthetic camera tests verify the declared data path; they do not establish physical-person accuracy.
 
-## Scope and licenses
+Read [contributing](CONTRIBUTING.md), [architecture](docs/ARCHITECTURE.md), [roadmap](ROADMAP.md), [code of conduct](CODE_OF_CONDUCT.md), [privacy](docs/PRIVACY.md), and [security](SECURITY.md). Report [bugs](https://github.com/markpat04/orchestrator/issues/new?template=bug_report.md) or [feature requests](https://github.com/markpat04/orchestrator/issues/new?template=feature_request.md).
 
-This is a functional prototype, not a validated professional conducting assessment. The avatar uses rigid joint handles; seated playing animation is decorative. Sounds are synthesized approximations. The Beethoven study repeats its opening theme with an original simplified accompaniment, not the complete Ninth Symphony. Physical webcam accuracy, end-to-end latency and teacher validation remain open.
+## License and provenance
 
-ORC-authored code: MIT. Original3D scene geometry: CC0, see assets/blender/LICENSE. Google Creative Lab [Semi-Conductor](https://github.com/googlecreativelab/semi-conductor) controller/score portions and2D fallback art: Apache-2.0 with retained notices. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+ORC-authored source is [MIT licensed](LICENSE). Adapted Semi-Conductor core/score modules and the 2D sprite fallback retain Apache-2.0 notices. Original ORC Blender art is CC0. Dependencies, fonts, and model assets retain their own licenses. See [NOTICE](NOTICE), [third-party notices](THIRD_PARTY_NOTICES.md), and [asset license](assets/blender/LICENSE).
+
+[Google Creative Lab's Semi-Conductor](https://github.com/googlecreativelab/semi-conductor) is an attributed upstream source. Its production instrument recordings are not included. [ArtCraft](https://github.com/storytold/artcraft) inspired this repository's presentation. ORC is not affiliated with either project.

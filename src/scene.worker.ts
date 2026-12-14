@@ -70,7 +70,7 @@ function initialize(message: {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.15;
   renderer.shadowMap.enabled = !software;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   const contextLost = (event: Event) => {
     event.preventDefault();
     if (!disposed) fail();

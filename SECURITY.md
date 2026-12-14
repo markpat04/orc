@@ -1,5 +1,7 @@
 # Security and privacy
 
-Camera inference stays in the browser. ORC does not record video, upload frames, or use account credentials. Session events remain in memory until reload; JSON export is initiated by the user. Camera requires localhost or HTTPS.
+Report vulnerabilities privately through [GitHub Security Advisories](https://github.com/markpat04/orchestrator/security/advisories/new). Private vulnerability reporting is enabled. Do not disclose exploit details or personal camera footage in public issues. Include the affected version, reproduction steps, and impact; this volunteer project does not promise a response SLA.
 
-Please report security problems through GitHub private vulnerability reporting when enabled, or contact the repository owner privately. Do not include personal camera footage in public issues. The project is a prototype and has not undergone an independent security audit.
+The latest released 0.1.x version receives fixes when available. Older prototype revisions are not maintained separately. Check releases and upgrade when a security fix is published.
+
+Camera inference stays in the browser. ORC does not record video, upload frames, or use account credentials. Session events stay in memory until reload; JSON export is user-initiated. Camera requires localhost or HTTPS. See docs/PRIVACY.md. The project has not undergone an independent security audit.

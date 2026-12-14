@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "tsc -b && vite build",
+    "build": "node scripts/prepare-release.mjs && tsc -b && vite build",
     "test": "vitest run src",
     "test:e2e": "playwright test",
     "preview": "vite preview --host 127.0.0.1",
@@ -38,5 +38,18 @@
     "typescript": "7.0.2",
     "vite": "8.4.2",
     "vitest": "5.1.2"
+  },
+  "license": "MIT",
+  "description": "Local-first browser conducting studio with an editable Blender orchestra",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/markpat04/orchestrator.git"
+  },
+  "homepage": "https://markpat04.github.io/orchestrator/",
+  "bugs": {
+    "url": "https://github.com/markpat04/orchestrator/issues"
+  },
+  "engines": {
+    "node": ">=24 <25"
   }
 }

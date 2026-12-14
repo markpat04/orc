@@ -8,3 +8,10 @@ playwright-report/
 *.tsbuildinfo
 public/vision/
 output/
+.playwright-cli/
+public/version.json
+public/licenses/dependencies/
+public/licenses/LICENSE
+public/licenses/NOTICE
+public/licenses/THIRD_PARTY_NOTICES.md
+public/licenses/orc-blender-CC0.txt
