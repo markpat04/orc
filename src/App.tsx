@@ -1280,7 +1280,7 @@ export default function App() {
             <section className="transport-panel" aria-label="Playback controls">
               <progress
                 className="practice-progress"
-                aria-label="Practice range progress"
+                aria-label="Playback progress"
                 max={lastBeat - firstBeat}
                 value={Math.max(0, transport.beat - firstBeat)}
               />

@@ -19,7 +19,7 @@
 
 Conduct a 16-section orchestra, follow written music, shape the ensemble, and review your rehearsal. No account, API key, database, or camera upload. Open the HTTPS studio above, or build and host the entire app yourself.
 
-**[New in v0.1.1](CHANGELOG.md)** · Track progress through your practice range and see the parts written for each piece. The web deployment is a usable product build; conducting accuracy has not been validated by teachers or a real-user study. Instrument sounds are synthesized. The animated players illustrate the score rather than validated fingering.
+**[New in v0.1.2](CHANGELOG.md)** · Track progress through your practice range and see the parts written for each piece. The web deployment is a usable product build; conducting accuracy has not been validated by teachers or a real-user study. Instrument sounds are synthesized. The animated players illustrate the score rather than validated fingering.
 
 ## See what you can do
 
