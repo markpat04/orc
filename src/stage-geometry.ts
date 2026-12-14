@@ -4,6 +4,26 @@ import instruments from "./upstream/semi-conductor/gui-instruments";
 import type { Point } from "./conductor";
 import type { SectionId } from "./score";
 
+export type OrchestraFamily = "woodwinds" | "brass" | "percussion" | "harp";
+export const orchestraBackRows: {
+  section: SectionId;
+  family: OrchestraFamily;
+  x: number;
+  y: number;
+}[] = [
+  { section: "timpani", family: "percussion", x: 400, y: 105 },
+  { section: "percussion", family: "percussion", x: 700, y: 95 },
+  { section: "horn", family: "brass", x: 425, y: 185 },
+  { section: "trumpet", family: "brass", x: 610, y: 185 },
+  { section: "trombone", family: "brass", x: 795, y: 185 },
+  { section: "tuba", family: "brass", x: 980, y: 185 },
+  { section: "flute", family: "woodwinds", x: 425, y: 278 },
+  { section: "oboe", family: "woodwinds", x: 610, y: 278 },
+  { section: "clarinet", family: "woodwinds", x: 795, y: 278 },
+  { section: "bassoon", family: "woodwinds", x: 980, y: 278 },
+  { section: "harp", family: "harp", x: 1155, y: 260 },
+];
+
 export const STAGE_WIDTH = 1400;
 export const STAGE_HEIGHT = 760;
 export type SpriteName = keyof typeof instruments;
@@ -16,7 +36,10 @@ const sections: Record<SpriteName, SectionId> = {
   contrabass: "bass",
 };
 
-export function stagePlacements(layout: "american" | "german") {
+export function stagePlacements(
+  layout: "american" | "german",
+  fullOrchestra = false,
+) {
   return Object.entries(instruments).flatMap(([name, group]) =>
     group.objects.map((player, index) => {
       let x = player.x0 - 30 + 27.5;
@@ -33,7 +56,10 @@ export function stagePlacements(layout: "american" | "german") {
       }
       return {
         name: name as SpriteName,
-        section: sections[name as SpriteName],
+        section:
+          fullOrchestra && name === "string ensemble 1"
+            ? ("violin2" as const)
+            : sections[name as SpriteName],
         index,
         x,
         y,
@@ -45,7 +71,10 @@ export function stagePlacements(layout: "american" | "german") {
 }
 
 /** Mirror camera coordinates only for display. No inference coordinates are modified. */
-export function projectConductorPoint(point: Point): Point | undefined {
+export function projectConductorPoint(
+  point: Point,
+  aspectRatio = 4 / 3,
+): Point | undefined {
   if (
     !Number.isFinite(point.x) ||
     !Number.isFinite(point.y) ||
@@ -55,5 +84,12 @@ export function projectConductorPoint(point: Point): Point | undefined {
     point.y > 1
   )
     return undefined;
-  return { x: 700 + (0.5 - point.x) * 640, y: 300 + point.y * 390 };
+  const ratio =
+    Number.isFinite(aspectRatio) && aspectRatio > 0 ? aspectRatio : 4 / 3;
+  const width = 640;
+  const height = width / ratio;
+  return {
+    x: 700 + (0.5 - point.x) * width,
+    y: 495 + (point.y - 0.5) * height,
+  };
 }

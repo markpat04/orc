@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 
 test("opens on the orchestra with score and tools behind explicit controls", async ({
   page,

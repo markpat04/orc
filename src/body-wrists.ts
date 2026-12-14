@@ -29,7 +29,7 @@ export class BodyInferenceCadence {
     if (this.previousTime === undefined) return true;
     if (time <= this.previousTime) return false;
     if (needsFallback) return true;
-    const baseInterval = delegate === "CPU" ? 180 : 100;
+    const baseInterval = delegate === "CPU" ? 66 : 33;
     const interval = Math.max(
       baseInterval,
       Math.min(500, this.previousDuration * 1.5),

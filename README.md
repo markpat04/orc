@@ -1,10 +1,10 @@
-# ORC
+# ORC · Skybound
 
-An open-source, local-first orchestra rehearsal studio with a modernized Semi-Conductor core. Conduct with your webcam, shape tempo and dynamics, and review your practice. No account, database, or video upload.
+A local-first orchestra rehearsal prototype with wrist-timed conducting, a Blender-authored3D castle stage and a written sixteen-section orchestra. No account, database or camera upload.
 
-![ORC rehearsal studio](docs/images/immersive-desktop.png)
+![ORC Skybound3D orchestra](docs/images/skybound-desktop.png)
 
-## Development
+## Run locally
 
 ```sh
 npm ci
@@ -12,15 +12,22 @@ npm run assets
 npm run dev
 ```
 
-Open the localhost URL. Camera access requires localhost or HTTPS. Model/WASM assets are downloaded once by `npm run assets` and then served locally. Use a desktop webcam and wired headphones for the lowest device latency.
+Open the localhost URL. Use **Enable camera**, keep the conducting wrist, elbow and shoulders visible, prepare upward, then give the first downward beat and rebound. Default **Conduct** follows wrist timing; **Study** contains sourced exercises and **Semi-Conductor remix** retains the earlier playful speed/height/zone mapping separately.
 
-## Scope
+The selected score determines the notes, entrances and rests. Choose the simplified Beethoven **Ode to Joy** theme, the original **Festival Overture**, string studies or the retained Mozart source arrangement. Open **Show score** for notation/ranges and **Rehearsal tools** for mixing, solo/mute, articulation and manual hold/resume.
 
-Default Remix ports the upstream smoothing, speed, zones, height and stillness controls. Study mode separately provides source-linked teaching principles and bounded 2D observations. See [current Thai instructions](docs/REMIX_USER_GUIDE.th.md). This is a functional prototype, not a validated conducting assessment or photorealistic orchestra. Sounds are synthesized approximations, not recorded orchestral samples. The immersive Canvas stage reuses the attributed upstream instrument sprites and placements, with actual mirrored body/hand landmarks instead of raw camera video. Score and rehearsal tools open on demand; Blender musicians are deferred. Gesture controls are explicitly defined by the app rather than claimed to be universal conducting conventions. See `docs/` for research, specification, architecture, tickets, and verification.
+## Edit the3D scene
 
-Adapted from Google Creative Lab's [Semi-Conductor](https://github.com/googlecreativelab/semi-conductor). Its Apache-2.0 controller functions, stage artwork/placement data and full 701-event score are attributed in NOTICE and third_party/. Original production recordings are not included.
+Open [orchestra.blend](assets/blender/orchestra.blend) in Blender, or rebuild the original scene:
 
-## Checks
+```sh
+npm run models:build
+npm run models:verify
+```
+
+The scene includes34 seated human musicians, sixteen independent sections and a silver-haired articulated conductor. The website loads the exported GLB; Blender does not need to stay open. See [the authoring pipeline](docs/BLENDER_PIPELINE.md) and [node/rig contract](scripts/blender/README.md). Settings also provide a lightweight2D stage and its alternate learning seating.
+
+## Verification
 
 ```sh
 npm test
@@ -28,8 +35,10 @@ npm run build
 npm run test:e2e
 ```
 
-## License
+The suite includes141 unit tests and sixteen browser scenarios covering real MediaPipe on synthetic camera frames, actual audio, wrist interval tempo, avatar arm motion, full-score export, recovery and fallback. [Integration evidence and review](docs/SKYBOUND_VALIDATION.md) records the failures corrected and the limits of those checks.
 
-ORC-authored code: MIT. Adapted upstream portions: Apache-2.0, with retained copyright and modification notices. Third-party model and dependency notices are documented separately. No proprietary samples are bundled.
+## Scope and licenses
 
-Immersive UI, rendering provenance and final browser verification: [docs/IMMERSIVE_STAGE.md](docs/IMMERSIVE_STAGE.md).
+This is a functional prototype, not a validated professional conducting assessment. The avatar uses rigid joint handles; seated playing animation is decorative. Sounds are synthesized approximations. The Beethoven study repeats its opening theme with an original simplified accompaniment, not the complete Ninth Symphony. Physical webcam accuracy, end-to-end latency and teacher validation remain open.
+
+ORC-authored code: MIT. Original3D scene geometry: CC0, see assets/blender/LICENSE. Google Creative Lab [Semi-Conductor](https://github.com/googlecreativelab/semi-conductor) controller/score portions and2D fallback art: Apache-2.0 with retained notices. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

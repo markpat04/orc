@@ -12,7 +12,9 @@
     "assets": "node scripts/prepare-assets.mjs",
     "issues": "node scripts/create-issues.mjs",
     "format:check": "prettier --check src scripts docs e2e .github *.json *.ts *.html *.md",
-    "format": "prettier --write src scripts docs e2e .github *.json *.ts *.html *.md"
+    "format": "prettier --write src scripts docs e2e .github *.json *.ts *.html *.md",
+    "models:build": "node scripts/build-models.mjs",
+    "models:verify": "node scripts/verify-models.mjs"
   },
   "dependencies": {
     "@fontsource/dm-sans": "5.3.1",
@@ -22,13 +24,15 @@
     "lucide-react": "1.91.0",
     "opensheetmusicdisplay": "3.0.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "three": "0.187.0"
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",
     "@types/node": "26.6.12",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "@types/three": "0.187.0",
     "@vitejs/plugin-react": "6.3.1",
     "prettier": "3.10.2",
     "typescript": "7.0.2",

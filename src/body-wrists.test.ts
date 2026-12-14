@@ -55,24 +55,23 @@ describe("continuous body inference cadence", () => {
     const cadence = new BodyInferenceCadence();
     expect(cadence.shouldRun(0, false, "GPU")).toBe(true);
     cadence.record(0, 20);
-    expect(cadence.shouldRun(33, false, "GPU")).toBe(false);
-    expect(cadence.shouldRun(99, false, "GPU")).toBe(false);
-    expect(cadence.shouldRun(100, false, "GPU")).toBe(true);
+    expect(cadence.shouldRun(32, false, "GPU")).toBe(false);
+    expect(cadence.shouldRun(33, false, "GPU")).toBe(true);
   });
 
   it("preserves immediate missing-hand fallback without using cached wrist positions", () => {
     const cadence = new BodyInferenceCadence();
     cadence.record(100, 20);
     expect(cadence.shouldRun(133, true, "GPU")).toBe(true);
-    expect(cadence.shouldRun(133, false, "GPU")).toBe(false);
+    expect(cadence.shouldRun(133, false, "GPU")).toBe(true);
     expect(cadence.shouldRun(133, true, "unavailable")).toBe(false);
   });
 
   it("reduces the body-only refresh rate on CPU and expensive graphs", () => {
     const cadence = new BodyInferenceCadence();
     cadence.record(0, 20);
-    expect(cadence.shouldRun(100, false, "CPU")).toBe(false);
-    expect(cadence.shouldRun(180, false, "CPU")).toBe(true);
+    expect(cadence.shouldRun(65, false, "CPU")).toBe(false);
+    expect(cadence.shouldRun(66, false, "CPU")).toBe(true);
     cadence.record(200, 300);
     expect(cadence.shouldRun(600, false, "GPU")).toBe(false);
     expect(cadence.shouldRun(650, false, "GPU")).toBe(true);

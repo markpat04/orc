@@ -59,6 +59,18 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
 }
+.orc-stage[data-full-orchestra="true"] .orc-stage-sections {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 5px;
+}
+.orc-stage[data-full-orchestra="true"] .orc-stage-section {
+  min-height: 43px;
+  padding: 6px 4px;
+  font-size: 10px;
+}
+.orc-stage[data-full-orchestra="true"] .orc-stage-layout {
+  bottom: 120px;
+}
 .orc-stage-section {
   appearance: none;
   display: flex;
@@ -181,6 +193,23 @@
   .orc-stage-error {
     top: 20%;
     font-size: 11px;
+  }
+}
+@media (max-width: 800px) {
+  .orc-stage[data-full-orchestra="true"] .orc-stage-sections {
+    display: flex;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #8ca88e #17362d;
+    padding: 4px 2px 7px;
+  }
+  .orc-stage[data-full-orchestra="true"] .orc-stage-section {
+    flex: 0 0 96px;
+    min-height: 46px;
+  }
+  .orc-stage[data-full-orchestra="true"] .orc-stage-layout {
+    bottom: 86px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

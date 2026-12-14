@@ -13,6 +13,8 @@ export default defineConfig({
     trace: "retain-on-failure",
     launchOptions: {
       args: [
+        "--use-angle=swiftshader",
+        "--enable-unsafe-swiftshader",
         "--use-fake-ui-for-media-stream",
         "--use-fake-device-for-media-stream",
         "--autoplay-policy=no-user-gesture-required",

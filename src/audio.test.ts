@@ -1,16 +1,19 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { OrchestraAudio } from "./audio";
 import { PIECES } from "./score";
+import { SECTION_IDS } from "./instruments";
 
 describe("playable original studies", () => {
   it("keeps all section notes within complete 2/4, 3/4 and 4/4 loops", () => {
-    expect(new Set(PIECES.map((piece) => piece.id)).size).toBe(6);
+    expect(new Set(PIECES.map((piece) => piece.id)).size).toBe(PIECES.length);
     expect(new Set(PIECES.map((piece) => piece.beatsPerBar))).toEqual(
       new Set([2, 3, 4]),
     );
     for (const piece of PIECES) {
       expect(piece.totalBeats % piece.beatsPerBar).toBe(0);
-      expect(new Set(piece.notes.map((note) => note.section)).size).toBe(4);
+      expect(new Set(piece.notes.map((note) => note.section)).size).toBe(
+        ["festival-overture", "ode-to-joy"].includes(piece.id) ? 16 : 4,
+      );
       for (const note of piece.notes) {
         expect(note.beat).toBeGreaterThanOrEqual(0);
         expect(note.duration).toBeGreaterThan(0);
@@ -50,6 +53,15 @@ function mockAudioContext() {
     };
   }
   const gainNodes: Array<ReturnType<typeof gain>> = [];
+  const noiseSources: {
+    buffer: AudioBuffer | null;
+    loop: boolean;
+    connect: ReturnType<typeof vi.fn>;
+    disconnect: ReturnType<typeof vi.fn>;
+    start: ReturnType<typeof vi.fn>;
+    stop: ReturnType<typeof vi.fn>;
+    onended: (() => void) | null;
+  }[] = [];
   function gain() {
     return { gain: parameter(), connect: vi.fn(), disconnect: vi.fn() };
   }
@@ -95,6 +107,19 @@ function mockAudioContext() {
       oscillators.push(node);
       return node;
     },
+    createBufferSource: () => {
+      const node = {
+        buffer: null as AudioBuffer | null,
+        loop: false,
+        connect: vi.fn(),
+        disconnect: vi.fn(),
+        start: vi.fn(),
+        stop: vi.fn(),
+        onended: null as (() => void) | null,
+      };
+      noiseSources.push(node);
+      return node;
+    },
   };
   vi.stubGlobal(
     "AudioContext",
@@ -104,7 +129,7 @@ function mockAudioContext() {
       }
     },
   );
-  return { context, oscillators, gainNodes };
+  return { context, oscillators, gainNodes, noiseSources };
 }
 
 afterEach(() => vi.unstubAllGlobals());
@@ -193,6 +218,21 @@ describe("browser audio lifecycle and timing", () => {
     audio.dispose();
   });
 
+  it("keeps first and second violin balances on independent buses", async () => {
+    const { gainNodes } = mockAudioContext();
+    const audio = new OrchestraAudio();
+    await audio.init();
+    audio.playNote(72, 1, "violin");
+    const first = gainNodes.at(-1)!;
+    audio.playNote(60, 1, "violin2");
+    const second = gainNodes.at(-1)!;
+    audio.setSectionLevel("violin2", 0.3);
+    expect(first).not.toBe(second);
+    expect(first.gain.setTargetAtTime).not.toHaveBeenCalled();
+    expect(second.gain.setTargetAtTime).toHaveBeenCalledWith(0.3, 10, 0.035);
+    audio.dispose();
+  });
+
   it("sustains sounding notes during a fermata, cancels upcoming notes and resumes remaining duration", async () => {
     const { context, oscillators, gainNodes } = mockAudioContext();
     const audio = new OrchestraAudio();
@@ -226,5 +266,71 @@ describe("browser audio lifecycle and timing", () => {
     expect(oscillators[0].stop.mock.lastCall![0]).toBeCloseTo(11.995);
     expect(oscillators[3].stop).toHaveBeenCalledTimes(1);
     audio.dispose();
+  });
+
+  it("uses distinct woodwind, brass and plucked sources plus a bounded unpitched noise voice", async () => {
+    const { oscillators, noiseSources } = mockAudioContext();
+    const audio = new OrchestraAudio();
+    await audio.init();
+    audio.playNote(72, 1, "flute");
+    expect(oscillators.map((node) => node.type)).toEqual(["sine", "sine"]);
+    audio.playNote(60, 1, "trumpet");
+    expect(oscillators.slice(2).map((node) => node.type)).toEqual([
+      "sawtooth",
+      "square",
+    ]);
+    audio.playNote(60, 1, "harp");
+    expect(oscillators.slice(4).map((node) => node.type)).toEqual([
+      "sine",
+      "sine",
+      "sine",
+    ]);
+    audio.playNote(43, 1, "timpani");
+    expect(
+      oscillators[7].frequency.exponentialRampToValueAtTime,
+    ).toHaveBeenCalled();
+    audio.playNote(38, 4, "percussion");
+    expect(noiseSources).toHaveLength(1);
+    expect(noiseSources[0].buffer).not.toBeNull();
+    expect(noiseSources[0].stop.mock.lastCall![0]).toBeCloseTo(10.365);
+    audio.stop();
+    expect(noiseSources[0].stop).toHaveBeenLastCalledWith(10.03);
+    audio.dispose();
+  });
+
+  it("does not turn naturally decaying harp and drum attacks into indefinite fermata tones", async () => {
+    const { context, oscillators } = mockAudioContext();
+    const audio = new OrchestraAudio();
+    await audio.init();
+    audio.playNote(60, 1, "harp");
+    audio.playNote(60, 1, "violin");
+    context.currentTime = 10.2;
+    audio.hold();
+    expect(oscillators[0].stop).toHaveBeenCalledTimes(1);
+    expect(oscillators[3].stop).toHaveBeenLastCalledWith(310.2);
+    audio.dispose();
+  });
+});
+
+describe("composed full-orchestra study", () => {
+  it("has a fixed 16-bar form with all16 parts and planned brass entries", () => {
+    const piece = PIECES.find((entry) => entry.id === "festival-overture")!;
+    expect(piece.totalBeats).toBe(64);
+    expect(piece.beatsPerBar).toBe(4);
+    expect(new Set(piece.notes.map((note) => note.section))).toEqual(
+      new Set(SECTION_IDS),
+    );
+    expect(
+      piece.notes.filter((note) => note.section === "trumpet")[0].beat,
+    ).toBe(24);
+    expect(
+      piece.notes.filter((note) => note.section === "percussion")[0].beat,
+    ).toBe(29);
+    expect(
+      piece.notes
+        .filter((note) => note.section === "violin")
+        .slice(0, 4)
+        .map((note) => note.midi),
+    ).toEqual([72, 76, 79, 76]);
   });
 });

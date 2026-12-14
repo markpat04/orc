@@ -36,6 +36,19 @@ describe("MusicXML export", () => {
     expect(xml).toContain("A &amp; B&apos;s");
   });
 
+  it("exports16 concert-pitch staves for the full orchestra and an unpitched percussion staff", () => {
+    const piece = PIECES.find((entry) => entry.id === "festival-overture")!;
+    const xml = pieceToMusicXML(piece);
+    expect(xml.match(/<part id=/g)).toHaveLength(16);
+    expect(xml.match(/<measure number=/g)).toHaveLength(16 * 16);
+    expect(xml).toContain("<part-name>Violin II</part-name>");
+    expect(xml).toContain("Clarinet (concert pitch)");
+    expect(xml).toContain("Horn (concert pitch)");
+    expect(xml).toContain("<sign>percussion</sign>");
+    expect(xml).toContain("<unpitched>");
+    expect(xml).not.toContain("<transpose>");
+  });
+
   it("quantizes short audio gate lengths into whole, half and quarter notation", () => {
     const xml = pieceToMusicXML(PIECES[0]);
     expect(xml).toContain("<duration>4</duration><type>quarter</type>");

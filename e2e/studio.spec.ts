@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 
 test("audible score, mixing, transport, notation, and local review", async ({
   page,
@@ -26,6 +26,7 @@ test("audible score, mixing, transport, notation, and local review", async ({
     };
   });
   await page.goto("/");
+  await page.getByLabel("PRACTICE SCORE").selectOption("first-light");
   await expect(
     page.getByRole("heading", { name: "Take the podium.", exact: true }),
   ).toBeVisible();
@@ -165,7 +166,8 @@ test("desktop visual and settings", async ({ page }) => {
   await page.getByLabel("Interaction mode").selectOption("study");
   await page.getByRole("button", { name: "Arrange ensemble" }).click();
   await page.getByLabel("Conducting hand").selectOption("left");
-  await page.getByLabel("Stage arrangement").selectOption("german");
+  await page.getByLabel("Stage rendering").selectOption("2d");
+  await page.getByLabel("2D stage arrangement").selectOption("german");
   await page.getByRole("button", { name: "Back to the podium" }).click();
   await expect(page.getByLabel("Interaction mode")).toHaveValue("study");
   await page.getByRole("button", { name: "Close rehearsal tools" }).click();

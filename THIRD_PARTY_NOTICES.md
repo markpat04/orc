@@ -8,3 +8,10 @@ ORC-authored source is MIT licensed. The adapted Semi-Conductor modules under `s
 - Original ORC studies are dedicated to the public domain under CC0-1.0. The separately attributed Mozart arrangement imported from Semi-Conductor retains its upstream provenance and Apache-2.0 distribution notices; it is not an original ORC composition. Synthesized timbres use no recorded third-party samples.
 
 Research links are attribution and design references, not a claim that paper code or model weights were incorporated. Future research weights, MANO assets, recorded instrument samples and Blender assets require separate license review before distribution.
+
+## Skybound revision
+
+- Three.js and its GLTFLoader/OrbitControls addons: MIT; pinned package version in package.json.
+- MediaPipe Pose Landmarker Full: Google model bundle, float16 version1, served locally and SHA-256 verified by scripts/prepare-assets.mjs. This accompanies the existing Hand and Lite models.
+- Beethoven Ode to Joy theme: public-domain composition; melodic/typesetting reference [Mutopia528](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=528), maintained by Peter Chubb with a public-domain designation. ORC adds its own simplified16-part accompaniment, not a copied modern orchestral arrangement or recording.
+- New fantasy3D scene: original procedural geometry/materials authored for ORC; assets/blender/LICENSE records the CC0 dedication. The prior Google sprite atlas remains only for the2D fallback.

@@ -1,6 +1,7 @@
 import type { HandFrame, Point } from "./conductor";
 import type { BodyPoint } from "./body-wrists";
 export interface VisionResult {
+  imageAspectRatio?: number;
   frame: HandFrame;
   hands: Point[][];
   inferenceMs: number;
@@ -127,6 +128,10 @@ export class CameraTracker {
               if (label === "Right") frame.right = hand;
             });
             onResult({
+              imageAspectRatio:
+                video.videoWidth > 0 && video.videoHeight > 0
+                  ? video.videoWidth / video.videoHeight
+                  : 4 / 3,
               frame,
               hands: data.landmarks,
               inferenceMs: data.inferenceMs,

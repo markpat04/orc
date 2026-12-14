@@ -26,6 +26,10 @@ import {
 } from "lucide-react";
 import { OrchestraAudio } from "./audio";
 import { CameraTracker } from "./camera";
+import { WristConductor } from "./wrist-conductor";
+import { TrackingAlignment } from "./tracking-alignment";
+import type { LiveTracking } from "./tracking-alignment";
+import { SECTION_IDS, SECTION_LABELS, sectionRecord } from "./instruments";
 import type { VisionResult } from "./camera";
 import { SemiConductorController } from "./upstream/semi-conductor/controller";
 import { TrainingEngine } from "./training";
@@ -40,18 +44,15 @@ import type { TransportState } from "./transport";
 import Stage from "./Stage";
 import { Notation, pieceToMusicXML } from "./notation";
 
-const SECTIONS: SectionId[] = ["violin", "viola", "cello", "bass"];
-const LABELS = {
-  violin: "Violins",
-  viola: "Violas",
-  cello: "Cellos",
-  bass: "Double basses",
-};
+const SECTIONS = SECTION_IDS;
+const LABELS = SECTION_LABELS;
+const DEFAULT_PIECE =
+  PIECES.find((piece) => piece.id === "ode-to-joy") ?? PIECES[0];
 type Entry = { time: number; event: string; bpm: number; dynamics: number };
 const initialState: TransportState = {
   playing: false,
   beat: 0,
-  bpm: PIECES[0].bpm,
+  bpm: DEFAULT_PIECE.bpm,
   dynamics: 0.65,
   loops: 0,
 };
@@ -61,7 +62,7 @@ export default function App() {
   const [skeleton, setSkeleton] = useState<
     Pick<VisionResult, "hands" | "bodyLandmarks">
   >({ hands: [] });
-  const [mode, setMode] = useState<"study" | "remix">("remix");
+  const [mode, setMode] = useState<"conduct" | "study" | "remix">("conduct");
   const [lesson, setLesson] = useState<LessonId>("pattern");
   const [studyObservation, setStudyObservation] = useState<{
     beatIndex: number | null;
@@ -73,12 +74,12 @@ export default function App() {
     armed: false,
   });
   const [sectionLevels, setSectionLevels] = useState<Record<SectionId, number>>(
-    { violin: 1, viola: 1, cello: 1, bass: 1 },
+    sectionRecord(1),
   );
   const [articulations, setArticulations] = useState<
     Record<SectionId, "neutral" | "legato" | "staccato">
-  >({ violin: "neutral", viola: "neutral", cello: "neutral", bass: "neutral" });
-  const [pieceId, setPieceId] = useState(PIECES[0].id);
+  >(sectionRecord<"neutral" | "legato" | "staccato">("neutral"));
+  const [pieceId, setPieceId] = useState(DEFAULT_PIECE.id);
   const piece = PIECES.find((item) => item.id === pieceId)!;
   const [transport, setTransport] = useState(initialState);
   const [cameraState, setCameraState] = useState<"off" | "loading" | "on">(
@@ -94,14 +95,12 @@ export default function App() {
   const [handedness, setHandedness] = useState<"left" | "right">("right");
   const [zone, setZone] = useState<"left" | "center" | "right" | null>(null);
   const [remixCalibrated, setRemixCalibrated] = useState(false);
+  const [presentation, setPresentation] = useState<"3d" | "2d">("3d");
   const [layout, setLayout] = useState<"american" | "german">("american");
   const [selected, setSelected] = useState<SectionId | null>(null);
-  const [sections, setSections] = useState<Record<SectionId, boolean>>({
-    violin: true,
-    viola: true,
-    cello: true,
-    bass: true,
-  });
+  const [sections, setSections] = useState<Record<SectionId, boolean>>(
+    sectionRecord(true),
+  );
   const [solo, setSolo] = useState<SectionId | null>(null);
   const [loop, setLoop] = useState(true);
   const [range, setRange] = useState("all");
@@ -118,6 +117,15 @@ export default function App() {
   const remix = useRef(new SemiConductorController());
   const autoCalibration = useRef(new AutoCalibration());
   const training = useRef(new TrainingEngine());
+  const wristConductor = useRef(
+    new WristConductor({ initialBpm: DEFAULT_PIECE.bpm }),
+  );
+  const alignment = useRef(new TrackingAlignment());
+  const liveTracking = useRef<LiveTracking>({
+    time: -1,
+    imageAspectRatio: 4 / 3,
+    hands: [],
+  });
   const camera = useRef<CameraTracker | null>(null);
   const latest = useRef({
     audioReady,
@@ -195,6 +203,7 @@ export default function App() {
   }
 
   function resetEngines(clearCalibration = false) {
+    wristConductor.current.reset();
     autoCalibration.current.reset();
     clearTimeout(calibrationTimer.current);
     calibrationSamples.current = [];
@@ -228,7 +237,7 @@ export default function App() {
     mounted.current = true;
     const sound = new OrchestraAudio();
     audio.current = sound;
-    player.current = new Transport(sound, PIECES[0], (state) => {
+    player.current = new Transport(sound, DEFAULT_PIECE, (state) => {
       if (mounted.current) setTransport(state);
     });
     const visibility = () => {
@@ -242,7 +251,8 @@ export default function App() {
     const safety = window.setInterval(() => {
       if (
         latest.current.cameraState === "on" &&
-        performance.now() - lastHand.current > 1800
+        performance.now() - lastHand.current >
+          (latest.current.mode === "conduct" ? 400 : 1800)
       ) {
         if (player.current?.state.playing) {
           player.current.pause();
@@ -251,7 +261,7 @@ export default function App() {
         setTracking(false);
         setGesture("Show your conducting hand to continue");
       }
-    }, 300);
+    }, 100);
     return () => {
       mounted.current = false;
       document.removeEventListener("visibilitychange", visibility);
@@ -270,7 +280,12 @@ export default function App() {
       meter: piece.beatsPerBar as 2 | 3 | 4,
       lesson,
     });
-  }, [handedness, piece.beatsPerBar, lesson, mode]);
+    wristConductor.current.configure({
+      handedness,
+      meter: piece.beatsPerBar as 2 | 3 | 4,
+      initialBpm: piece.bpm,
+    });
+  }, [handedness, piece.beatsPerBar, piece.bpm, lesson, mode]);
   useEffect(() => {
     SECTIONS.forEach((id) =>
       audio.current?.setSectionLevel(id, sectionLevels[id]),
@@ -395,6 +410,12 @@ export default function App() {
     resetEngines(true);
     player.current?.pause();
     setCameraMessage("Camera off. Manual controls are available.");
+    alignment.current.reset();
+    liveTracking.current = {
+      time: performance.now(),
+      imageAspectRatio: 4 / 3,
+      hands: [],
+    };
     setSkeleton({ hands: [] });
   }
   async function startCamera() {
@@ -449,6 +470,11 @@ export default function App() {
     }
   }
   function handleVision(result: VisionResult) {
+    liveTracking.current = alignment.current.process(result);
+    const wrist =
+      latest.current.mode === "conduct"
+        ? wristConductor.current.process(result)
+        : null;
     const frame = { ...result.frame };
     if (latest.current.mode === "remix" && result.bodyWrists) {
       if (!frame.left && result.bodyWrists.left)
@@ -458,8 +484,9 @@ export default function App() {
     }
     const observation =
       latest.current.mode === "study" ? training.current.process(frame) : null;
-    let snapshot = observation ?? remix.current.process(frame);
+    let snapshot = wrist ?? observation ?? remix.current.process(frame);
     if (
+      latest.current.mode === "remix" &&
       !observation &&
       !(snapshot as ReturnType<SemiConductorController["process"]>)
         .calibrated &&
@@ -532,7 +559,9 @@ export default function App() {
       }
       for (const event of snapshot.events) {
         if (event.type === "start" && latest.current.audioReady) {
-          player.current?.start();
+          player.current?.start(
+            latest.current.mode === "conduct" ? 0.005 : 0.04,
+          );
           record("Gesture: start");
         }
         if (event.type === "stop") {
@@ -542,7 +571,11 @@ export default function App() {
         if (event.type === "beat") {
           if (snapshot.tempoReady) {
             player.current?.setTempo(snapshot.bpm);
-            player.current?.syncBeat();
+            player.current?.syncBeat(
+              latest.current.mode === "conduct"
+                ? Math.max(0, (performance.now() - event.time) / 1000)
+                : 0,
+            );
           }
           record("Beat");
         }
@@ -556,7 +589,7 @@ export default function App() {
                     cello: "viola",
                     bass: "bass",
                   } as const
-                )[event.section]
+                )[event.section as "violin" | "viola" | "cello" | "bass"]
               : event.section;
           setSelected(target);
           setSections((current) => ({ ...current, [target]: true }));
@@ -567,13 +600,22 @@ export default function App() {
     }
     if (performance.now() - lastRender.current > 100) {
       lastRender.current = performance.now();
-      setSkeleton({ hands: result.hands, bodyLandmarks: result.bodyLandmarks });
+      setSkeleton({
+        hands: liveTracking.current.hands,
+        bodyLandmarks: liveTracking.current.bodyLandmarks,
+      });
       setTracking(snapshot.tracking);
-      setHandsSeen({ left: !!frame.left, right: !!frame.right });
+      setHandsSeen({
+        left: !!frame.left || !!result.bodyWrists?.left,
+        right: !!frame.right || !!result.bodyWrists?.right,
+      });
       setGesture(
-        observation
-          ? observation.feedback
-          : (snapshot as ReturnType<SemiConductorController["process"]>).label,
+        wrist
+          ? `${wrist.label} · ${wrist.reference === "shoulders" ? "ข้อมือ + แนวไหล่" : "ข้อมือ (ยังไม่เห็นไหล่ชัด)"}`
+          : observation
+            ? observation.feedback
+            : (snapshot as ReturnType<SemiConductorController["process"]>)
+                .label,
       );
       if (observation)
         setStudyObservation({
@@ -606,6 +648,7 @@ export default function App() {
   }
   function selectPiece(id: string) {
     const next = PIECES.find((item) => item.id === id)!;
+    setSelected(null);
     setPieceId(id);
     player.current?.setPiece(next);
     setRange("all");
@@ -660,7 +703,7 @@ export default function App() {
   const beatEntries = events.filter((entry) => entry.event === "Beat");
 
   return (
-    <div className="app-shell immersive" data-panel={panel ?? "none"}>
+    <div className="app-shell immersive fantasy" data-panel={panel ?? "none"}>
       <a className="skip" href="#studio">
         Skip to rehearsal
       </a>
@@ -811,17 +854,24 @@ export default function App() {
                     onChange={(event) => {
                       player.current?.pause();
                       resetEngines();
-                      setMode(event.target.value as "study" | "remix");
+                      setMode(
+                        event.target.value as "conduct" | "study" | "remix",
+                      );
                     }}
                   >
+                    <option value="conduct">
+                      Conduct · ข้อมือจับจังหวะตามสกอร์
+                    </option>
                     <option value="study">Study · อ้างอิงหลักการจริง</option>
                     <option value="remix">Semi-Conductor · modern remix</option>
                   </select>
                 </label>
                 <span>
-                  {mode === "study"
-                    ? "ไม่มีท่ากำมือหยุดหรือยกมือสูงเท่ากับดังอัตโนมัติในโหมดฝึก"
-                    : "Ported from Google Semi-Conductor · movement speed / three zones / hand height · ไม่ใช่เกณฑ์ตัดสินท่าวาทยกร"}
+                  {mode === "conduct"
+                    ? "ข้อมือให้จังหวะ · ไหล่และแขนเป็นกรอบอ้างอิง · โน้ตตามเพลงที่เลือก ไม่สุ่มเสียง"
+                    : mode === "study"
+                      ? "ไม่มีท่ากำมือหยุดหรือยกมือสูงเท่ากับดังอัตโนมัติในโหมดฝึก"
+                      : "Ported from Google Semi-Conductor · movement speed / three zones / hand height · ไม่ใช่เกณฑ์ตัดสินท่าวาทยกร"}
                 </span>
               </div>
               {mode === "remix" && (
@@ -891,7 +941,9 @@ export default function App() {
                   </h2>
                   <span>4 PARTS</span>
                 </div>
-                {SECTIONS.map((id, index) => (
+                {SECTIONS.filter((id) =>
+                  piece.notes.some((note) => note.section === id),
+                ).map((id, index) => (
                   <div className="mixer-row" key={id}>
                     <span className={`section-dot section-${id}`} />
                     <button
@@ -1034,7 +1086,7 @@ export default function App() {
             >
               <span>YOUR MOVEMENT. THEIR MUSIC.</span>
               <h2>Take the podium.</h2>
-              <p>เปิดกล้อง · ให้เห็นแขนทั้งสอง · ขยับมือเพื่อเริ่มวง</p>
+              <p>เปิดกล้อง · ให้เห็นไหล่และข้อมือ · เตรียมมือขึ้น แล้วลงให้จังหวะ</p>
             </div>
             <div className="workspace-grid">
               <section className="ensemble-panel" aria-label="Orchestra stage">
@@ -1052,6 +1104,7 @@ export default function App() {
                   </button>
                 </div>
                 <Stage
+                  presentation={presentation}
                   playing={transport.playing || !!transport.held}
                   soundingSections={soundingSections}
                   beat={transport.beat}
@@ -1063,6 +1116,14 @@ export default function App() {
                     setPanel("tools");
                   }}
                   layout={layout}
+                  fullOrchestra={piece.notes.some(
+                    (note) =>
+                      !["violin", "viola", "cello", "bass"].includes(
+                        note.section,
+                      ),
+                  )}
+                  liveTracking={liveTracking}
+                  imageAspectRatio={liveTracking.current.imageAspectRatio}
                   bodyLandmarks={skeleton.bodyLandmarks}
                   hands={skeleton.hands}
                 />
@@ -1129,11 +1190,13 @@ export default function App() {
                     มือซ้าย {handsSeen.left ? "✓" : "ไม่พบ"} · มือขวา{" "}
                     {handsSeen.right ? "✓" : "ไม่พบ"}
                     <br />
-                    {!handsSeen.left || !handsSeen.right
-                      ? "ให้เห็นมือทั้งสองข้างครบในภาพ"
-                      : !remixCalibrated && mode === "remix"
-                        ? "แยกมือออกเล็กน้อย ระบบกำลังวัดระยะอัตโนมัติ"
-                        : "ขยับมือขึ้น–ลงต่อเนื่องเพื่อเล่น"}
+                    {mode === "conduct"
+                      ? "ใช้ข้อมือข้างหลัก และให้กล้องเห็นไหล่กับข้อศอก"
+                      : !handsSeen.left || !handsSeen.right
+                        ? "ให้เห็นมือทั้งสองข้างครบในภาพ"
+                        : !remixCalibrated && mode === "remix"
+                          ? "แยกมือออกเล็กน้อย ระบบกำลังวัดระยะอัตโนมัติ"
+                          : "ขยับมือขึ้น–ลงต่อเนื่องเพื่อเล่น"}
                   </div>
                 )}
                 <div className="gesture-readout">
@@ -1193,7 +1256,7 @@ export default function App() {
                 </div>
                 <button
                   className="text-button calibrate"
-                  hidden={mode === "remix"}
+                  hidden={mode !== "study"}
                   disabled={cameraState !== "on" || calibrating}
                   onClick={calibrate}
                 >
@@ -1228,7 +1291,12 @@ export default function App() {
                     <ChevronDown size={12} />
                   </div>
                   <span className="piece-subtitle">
-                    ORC original · {piece.totalBeats / piece.beatsPerBar} bars ·{" "}
+                    {piece.id === "ode-to-joy"
+                      ? "Beethoven · ORC arrangement"
+                      : piece.id === "semi-conductor-mozart"
+                        ? "Mozart · Semi-Conductor arrangement"
+                        : "ORC original"}{" "}
+                    · {piece.totalBeats / piece.beatsPerBar} bars ·{" "}
                     {piece.beatsPerBar}/4
                   </span>
                 </div>
@@ -1532,7 +1600,30 @@ export default function App() {
               </button>
             </div>
             {dialog === "guide" ? (
-              mode === "study" ? (
+              mode === "conduct" ? (
+                <div className="study-guide">
+                  <p>เพลงเล่นตามโน้ตที่เลือกไว้ ข้อมือควบคุมจังหวะ ไม่ได้สุ่มโน้ต</p>
+                  <ol>
+                    <li>ให้กล้องเห็นไหล่ ข้อศอก และข้อมือข้างที่ใช้ให้จังหวะ</li>
+                    <li>เตรียมมือขึ้น จากนั้นลงและเปลี่ยนทิศเป็นจังหวะแรก</li>
+                    <li>ใช้แบบจังหวะ 2, 3 หรือ 4 ตามเพลง ขนาดท่าไม่ใช่ตัวกำหนด BPM</li>
+                    <li>
+                      มืออีกข้างขยับได้อิสระ ไม่มีการผูกยกสูงเท่ากับเสียงดังหรือชี้โซนเท่ากับ cue
+                    </li>
+                    <li>
+                      หยุดหรือค้างเสียงด้วย Pause / Hold sound ขณะยังไม่รองรับ cutoff
+                      ทุกแบบ
+                    </li>
+                  </ol>
+                  <p>
+                    ระบบคาดการณ์ช่วงระหว่างจังหวะเพื่อเล่นโน้ตย่อยอย่างต่อเนื่อง
+                    เป็นการตรวจจับเชิงทดลอง ไม่ใช่เกณฑ์ตัดสินวาทยกร
+                  </p>
+                  <a href="https://mooc.conductit.eu/module-1-technique/1-5-basic-beat-patterns/">
+                    หลักการจังหวะจาก ConductIT ↗
+                  </a>
+                </div>
+              ) : mode === "study" ? (
                 <div className="study-guide">
                   <p>
                     โหมดฝึกอ้างอิงหลักการจาก ConductIT แต่การตรวจข้อมือยังเป็นการทดลอง
@@ -1623,6 +1714,19 @@ export default function App() {
             ) : (
               <div className="settings-content">
                 <label>
+                  Stage rendering
+                  <select
+                    aria-label="Stage rendering"
+                    value={presentation}
+                    onChange={(event) =>
+                      setPresentation(event.target.value as "3d" | "2d")
+                    }
+                  >
+                    <option value="3d">3D · Skybound castle</option>
+                    <option value="2d">2D · Lightweight stage</option>
+                  </select>
+                </label>
+                <label>
                   Conducting hand
                   <select
                     value={handedness}
@@ -1636,8 +1740,9 @@ export default function App() {
                   </select>
                 </label>
                 <label>
-                  Stage arrangement
+                  2D stage arrangement
                   <select
+                    disabled={presentation === "3d"}
                     value={layout}
                     onChange={(event) =>
                       setLayout(event.target.value as "american" | "german")
@@ -1652,15 +1757,16 @@ export default function App() {
                   </select>
                 </label>
                 <p>
-                  Four-section learning layouts. Section cue zones update with
+                  The3D terrace uses the seating authored in Blender. The2D
+                  fallback offers learning layouts. Remix cue zones update with
                   the displayed order.
                 </p>
 
                 <p>
                   Model inference runs in a worker. Frames and hand landmarks
-                  never leave your device. This prototype uses synthesized sound
-                  and procedural graphics; authored Blender musicians come
-                  later.
+                  never leave your device. The3D scene is authored in Blender;
+                  audio remains synthesized. Camera and visual rendering run in
+                  separate workers.
                 </p>
               </div>
             )}
